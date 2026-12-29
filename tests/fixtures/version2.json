@@ -1,0 +1,72 @@
+{
+  "excelike-table-people-state": {
+    "version": "1.1.0",
+    "timestamp": 1798514494290,
+    "columnState": {
+      "widths": {
+        "id": 150,
+        "city": 222,
+        "price": 150,
+        "day": 150,
+        "memo": 150
+      },
+      "pinned": []
+    },
+    "filterState": {
+      "filters": {},
+      "rangeFilters": {},
+      "dateRangeFilters": {},
+      "filterModes": {}
+    },
+    "sortState": {
+      "column": "id",
+      "direction": "asc"
+    }
+  },
+  "excelike_table_people": {
+    "columnWidths": {
+      "id": 150,
+      "city": 222,
+      "price": 150,
+      "day": 150,
+      "memo": 150
+    },
+    "visibleColumns": {
+      "id": true,
+      "city": true,
+      "price": true,
+      "day": true,
+      "memo": false
+    },
+    "pinnedColumns": {
+      "id": true,
+      "city": false,
+      "price": false,
+      "day": false,
+      "memo": false
+    },
+    "filters": {
+      "city": [
+        "Tokyo",
+        "Osaka"
+      ]
+    },
+    "rangeFilters": {},
+    "dateRangeFilters": {},
+    "filterModes": {
+      "city": "values"
+    },
+    "rangeIncludeBlanks": {},
+    "dateRangeIncludeBlanks": {},
+    "fontSize": "large",
+    "cellPadding": "wide",
+    "pageSize": 20,
+    "language": "ja",
+    "version": "1.0.0",
+    "timestamp": 1798514495484
+  },
+  "excelike-table-theme-people": {
+    "preset": "ocean",
+    "custom": null
+  }
+}

@@ -1,57 +1,66 @@
-# 引き継ぎ — VanillaJS ExceLikeTable
+# 開発の手引き
 
-最終更新: 2026-10-26（v2.4.0 の整理）。経緯は `CHANGELOG.md` と git の履歴にある。
+使い方は [README.ja.md](README.ja.md)、変更の経緯は [CHANGELOG.md](CHANGELOG.md) にあります。ここには、直す人が知っておくことだけを書きます。
 
-## 構成
+## 作り
 
-| 場所 | 中身 |
+```
+使う人の操作 ─→ ui/ ─→ table.js ─→ setState() ─→ 状態（初期値＋保存分＋変更分）
+                  ↑                                      │
+                  └──────── 描く ←── core/view.js ←──────┘
+```
+
+| 場所 | 役目 |
 |---|---|
-| `src/index.js` | 配布物の入口。esbuild はここからまとめる |
-| `src/ExceLikeTable.js` | 本体（約5,800行の1クラス＋ColumnHelpers・保存・列の補完） |
-| `src/plugins/conditional-formatting/` | 条件付き書式。部品どうしは `globalThis` に登録して参照し合う（`index.js` の import 順に意味がある） |
-| `src/export-module.js` / `security-utils.js` | CSV 書き出しと数式インジェクション対策 |
-| `src/i18n.js` | 画面の文言。**英語と日本語の2言語のみ** |
-| `src/theme-system.js` | テーマ（8種） |
-| `types/excelike-table.d.ts` | 型定義の正本（ビルドで dist にコピー） |
-| `scripts/build.mjs` | ビルド。dist を空にしてから作る |
-| `scripts/dev-server.mjs` | 例と E2E 用の静的サーバー（127.0.0.1:4317） |
-| `examples/` | `npm run dev` で開くページ |
+| `src/table.js` | 公開クラス。データと状態を持ち、部品をつなぐ。計算と描画はしない |
+| `src/options.js` | 渡された指定を読み、初期値を埋め、動かないものを断る |
+| `src/core/` | 計算だけ。画面（`document`）を知らないので、Node でそのまま検査できる |
+| `src/ui/` | 描くだけ。渡された物を見せ、操作されたことを知らせる |
+| `src/i18n.js` | 画面の言葉（英語・日本語） |
+| `src/style.css` | 見た目。`--excelike-*` は導入先が変える所、`--_*` は内部 |
+| `types/excelike-table.d.ts` | 型。`require()` 用はビルドで作る |
 
-## 守ること
+core の中の分担: `value`（値が何か）→ `column`（列）→ `filter`・`sort`・`rules`（計算）→ `view`（順につなぐ）。`state` は状態の検査、`memory` は何を覚えて何を戻すか、`storage` は保存先とのやりとり、`legacy` は 2.x の設定の引き継ぎ。
 
-- **データ由来の値を HTML 文字列に入れるときは必ず `escapeHTML()` を通す。** 2.3.3 まで絞り込みの候補が素通しで XSS になっていた。新しいテンプレートを書いたら `tests/e2e/getting-started.spec.js` の「Filter dropdown escapes data」と同じ形のテストを足す。
-- **トップレベルで `window` / `document` / `localStorage` に触らない。** Node（SSR）で import した瞬間に落ちる。`npm run test:node` が検出する。
-- **使う名前は import する。** ビルドは本物の ES モジュールとしてまとめるので、暗黙のグローバルに頼ると壊れる。ESLint の `no-undef` が検出する。
-- 公開 API（README に載っているメソッド・オプション・dist のファイル名）を変えるときは CHANGELOG に書き、型定義と `tests/types/usage.ts` も直す。
+状態は3枚の重ね合わせ: **初期値**（指定から）→ **保存してあった分**（`memory.restore`。列が後から決まるたびに計算し直す）→ **この画面で変えた分**。保存するのは下の2枚だけ。
+
+## 決まり
+
+1. **状態を変える入り口は `#change()` だけ。** 公開の `setState()` は、それに書き間違いの知らせを足したもの。画面の操作も公開メソッドもここを通る。検査・保存・描き直し・`onChange` が1か所で済む。
+2. **判断は1か所。** 「空白か」「数か」「日付か」は `core/value.js` と `core/date.js` だけで決める。ほかで書き直さない。
+3. **データを HTML の文字にしない。** 要素は `ui/dom.js` の `h()` で作る。`innerHTML` は `ui/cell.js` の3か所（`render`・`renderCellHTML`・その文字を読む所）だけ。
+4. **読み込んだだけで `window` や `document` に触らない。** Node で import できなくなる。
+5. **導入先の関数は `guard()` で包む。** 例外が出ても表は止めず、1回だけ知らせる。
+6. **クラスは `excelike-`、CSS 変数は `--excelike-`。** 表の外に効く指定を書かない。
+7. **動きに迷ったら Excel と Google スプレッドシートに合わせる。** 独自の動きは使う人を混乱させる。
+8. **計算の結果は `memo()` で覚える。** 引数が同じ物なら計算し直さない。配列やオブジェクトは書き換えず、新しく作る。
 
 ## 検査
 
 ```bash
-npm run lint && npm run build && npm test && npm run test:node && npm run test:types && npm run test:e2e
+npm run lint && npm run build && npm test
 ```
 
-`npm publish` の前に同じものが自動で走る（`prepublishOnly`）。
-
-| 種類 | 何を見るか |
+| 種類 | 見ること |
 |---|---|
-| `npm test`（Jest・jsdom） | `src/` を直接読み込む単体テスト。カバレッジは約21%（基準は `jest.config.cjs` に記載、下げない） |
-| `npm run test:node` | dist を Node で import / require できるか |
-| `npm run test:types` | 型定義が README どおりに使えるか（`@ts-expect-error` の行はエラーのままであること） |
-| `npm run test:e2e`（Playwright） | dist を実ブラウザで操作。表の挙動の大半はここで担保している |
+| `test:unit` | `src/core` の計算。網羅率 95% を下回ると失敗する |
+| `test:node` | Node で import・require できるか |
+| `test:types` | 型が説明書どおりに使えるか |
+| `test:e2e` | 実際のブラウザで操作する。`dist/` を読むので、先にビルドする |
 
-- 時間を測る単体テストは `perfBudget(ms)` で倍率をかけている（既定3倍、`PERF_BUDGET_FACTOR` で変更）。負荷で揺れるのを避けるため。
-- Firefox / WebKit は `E2E_ALL_BROWSERS=1` のときだけ走る（ブラウザの追加ダウンロードが要るため）。
+ブラウザの検査は `BROWSERS=chromium,firefox,webkit`、同時に動かす数は `WORKERS=2` で変えられます。
 
-## 公開の手順
+- `driver.js` … 部品の名前を知っているのはここだけ。名前を変えたらここを直す。
+- `reliability.spec.js` … 保存が遅い・失敗する、データが後から来る、指・Shadow DOM・右から左・ほかの国の数字、指定の間違い。
+- `look.js` … 画面を測って、切れ・重なり・つぶれ・はみ出し・読めない色を見つける。`display.spec.js` が14種類の設定を掛け合わせた272通りで使う。`ONLY=3,43` でその番号だけ、`SHOT=<フォルダ>` で撮影もする。
+- `documentation.spec.js` … 説明書のコードを実際に動かす。オプションやメソッドを足したら、README（日英）と型にも書かないと失敗する。
 
-1. `package.json` の version と `CHANGELOG.md` を更新
-2. 上の検査をすべて通す
-3. `npm pack --dry-run` で同梱ファイルを確認（dist の8ファイル＋README 2つ＋CHANGELOG＋SECURITY＋LICENSE）
-4. `npm publish`（代表が実施）
-5. タグ `vX.Y.Z` を push すると GitHub Release が作られる
+不具合を直す時は、先に「直す前は失敗する」検査を足します。
 
-## 未対応（分かっていること）
+## 公開
 
-- 条件付き書式プラグインは `globalThis` 経由の作りのまま。読み込むと `CF_CONSTANTS` などが `globalThis` に載る。import / export への書き換えは未着手。
-- `ColumnHelpers.date()` の表示形式はブラウザの言語に従い、表の `locale` には従わない。
-- 型定義は手書き。本体の JSDoc とずれないよう、メソッドを足したら両方直す。
+1. `package.json` の version と `CHANGELOG.md` を直す
+2. `npm pack --dry-run` で中身を見る（`dist` の9ファイルと文書だけ）
+3. **先に GitHub へ push する。** npm の紹介ページは、README の画像を GitHub から読む（`docs/images/` が無いと割れる）
+4. `npm publish`（検査が全部走ってから公開される）
+5. タグ `vX.Y.Z` を push すると、GitHub の Release ができる

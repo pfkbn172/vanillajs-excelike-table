@@ -1,20 +1,16 @@
-/**
- * 配布物の入口。esbuild はここから1本にまとめる（scripts/build.mjs）。
- *
- * 条件付き書式プラグインは globalThis に部品を登録し合う作りなので、
- * 副作用 import として**この順序で**読み込む（順序を変えると部品が見つからない）。
- */
-import './plugins/conditional-formatting/constants.js';
-import './plugins/conditional-formatting/utils.js';
-import './plugins/conditional-formatting/performance-optimizations.js';
-import './plugins/conditional-formatting/rule.js';
-import './plugins/conditional-formatting/evaluator.js';
-import './plugins/conditional-formatting/applier.js';
-import './plugins/conditional-formatting/manager.js';
-import './plugins/conditional-formatting/ui.js';
-import './plugins/conditional-formatting/conditional-formatting.js';
+/** Everything the package exports. Importing it does nothing on its own, so it is safe on a server. */
+import { MIN_WIDTH } from './core/column.js';
+import { MAX_RULES, OPERATORS } from './core/rules.js';
+import { CELL_PADDINGS, FONT_SIZES, STATE_FIELDS, THEMES } from './core/state.js';
+import { LOCALES, TEXTS } from './i18n.js';
+import { MENU_ITEMS } from './options.js';
+import { ColumnHelpers } from './helpers.js';
+import { ExceLikeTable } from './table.js';
 
-import ExceLikeTable, { ColumnHelpers, TABLE_CONFIG } from './ExceLikeTable.js';
+/** The values the options accept, for applications that build their own settings screen. */
+const TABLE_CONFIG = Object.freeze({
+  THEMES, FONT_SIZES, CELL_PADDINGS, MENU_ITEMS, STATE_FIELDS, OPERATORS, LOCALES: Object.keys(LOCALES), TEXTS, MIN_COLUMN_WIDTH: MIN_WIDTH, MAX_RULES,
+});
 
 export default ExceLikeTable;
 export { ColumnHelpers, TABLE_CONFIG };
