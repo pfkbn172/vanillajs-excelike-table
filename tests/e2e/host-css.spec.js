@@ -112,6 +112,8 @@ const see = async (open, show, head = '') => {
   await show(page, table);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(250);
+  // 矢印の回転の途中を測らない（混んだ環境では250ミリ秒でも終わらない）
+  await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSTransition).forEach((a) => a.finish()));
   return page.evaluate(snapshot);
 };
 

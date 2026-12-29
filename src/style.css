@@ -296,8 +296,13 @@
   .excelike-table > tbody > tr > td.is-right { text-align: end; font-variant-numeric: tabular-nums; }
   .excelike-table > tbody > tr > td.is-center { text-align: center; }
 
-  &.is-wrapped .excelike-table > tbody > tr > td:not(.is-whole) { white-space: pre-line; overflow-wrap: anywhere; }
-  &.is-wrapped .excelike-title { white-space: normal; overflow-wrap: anywhere; }
+  &.is-wrapped .excelike-table > tbody > tr > td { white-space: pre-line; }
+  &.is-wrapped .excelike-title { white-space: normal; }
+
+  /* On paper the columns are as wide as their words, so nothing has to be broken there. */
+  @media screen {
+    &.is-wrapped :is(.excelike-title, .excelike-table > tbody > tr > td) { overflow-wrap: anywhere; }
+  }
 
   .excelike-table > thead > tr > th {
     --_layer: 2;
@@ -322,12 +327,12 @@
   /* In a narrow column the funnel moves below the title, so that the title can still be read. */
   .excelike-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 2px; min-width: 0; }
 
-  .excelike-sort { flex: 1 1 2.4em; flex-wrap: wrap; min-height: 24px; justify-content: flex-start; overflow: hidden; }
-  [aria-sort] .excelike-sort { flex-basis: 4em; }
+  .excelike-sort { --_basis: 2.4em; flex: 1 1 var(--_basis); flex-wrap: wrap; min-height: 24px; justify-content: flex-start; overflow: hidden; }
+  [aria-sort] .excelike-sort { --_basis: 4em; }
   .excelike-sort.is-static { cursor: default; }
   .is-right > .excelike-head > .excelike-sort > .excelike-title { text-align: end; }
   .is-center > .excelike-head > .excelike-sort > .excelike-title { text-align: center; }
-  .excelike-title { flex: 1 1 2.1em; overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+  .excelike-title { --_basis: 2.1em; flex: 1 1 var(--_basis); overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 
   .excelike-head :is(button):focus-visible { outline-color: currentcolor; outline-offset: -2px; }
 
@@ -356,11 +361,11 @@
     & { --_handle: 16px; }
     .excelike-filter { padding: 6px; }
     /* An iPhone zooms the whole page when a field with smaller text is touched. */
-    :is(.excelike-popup, .excelike-dialog) .excelike-input { font-size: max(1em, 16px); }
+    :is(.excelike-popup, .excelike-dialog, .excelike-foot) .excelike-input { font-size: max(1em, 16px); }
   }
 
   .excelike-table.is-measuring { width: max-content; table-layout: auto; }
-  .is-measuring :is(.excelike-sort, .excelike-title) { flex: none; }
+  .is-measuring :is(.excelike-sort, .excelike-title) { flex: none; min-width: var(--_basis); }
 
   .excelike-empty { position: sticky; inset-inline: 0; padding: 24px 12px; color: var(--_muted); text-align: center; }
 
@@ -524,6 +529,8 @@
     .excelike-table > colgroup > col { width: auto; }
     .excelike-table > :is(thead, tbody) > tr > :is(th, td, td.is-pinned) { position: static; white-space: normal; overflow-wrap: break-word; }
     .excelike-table > tbody > tr > td.is-long { overflow-wrap: anywhere; }
+    &.is-wrapped .excelike-table > tbody > tr > td { white-space: pre-line; }
+    .excelike-table > tbody > tr > td.is-whole { white-space: nowrap; }
     .excelike-actions { flex-wrap: nowrap; }
   }
 }

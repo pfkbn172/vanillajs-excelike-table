@@ -203,7 +203,7 @@ After saving, hand the new rows to `setData()`. Sorting, filters, widths and the
 | `fillWidth` | `true` | Fill the container until a person resizes a column |
 | `maxHeight` | – | Height at which the rows scroll under the header: `400` or `'60vh'` |
 | `loading` | `false` | Show that data is on its way |
-| `tableId` | page and id of the container | Name under which settings are saved. Set it: it keeps settings when the address of the page changes |
+| `tableId` | page and id of the container | Name under which settings are saved. Set it, a different one for each table: it keeps settings when the address of the page changes |
 | `persistSettings` | `true` | `false`, or a list of the parts to remember |
 | `storageAdapter` | `localStorage` | Your own place for settings, see [below](#saved-settings) |
 | `renderCellHTML` | `false` | Show values as HTML. Only for data you trust |
@@ -270,7 +270,7 @@ Visible columns in the order shown, all pages. Numbers and dates are written as 
 
 Changes are saved at once under `tableId`. Only what a person changed is saved, so a new default in your code still reaches everyone who never touched that setting. If saving is impossible (private mode, sandboxed iframe) the table simply works without it. Without a `tableId`, a table on another page has its own settings even if the container has the same id.
 
-To keep settings on your server, pass an object with these methods. They may return promises. `key` is `excelike-table:<tableId>`:
+To keep settings on your server, pass an object with these methods. They may return promises. `key` is `excelike-table:<tableId>`; as long as nothing is saved under it, `load` is also asked once for the name version 2 used, `excelike_table_<tableId>`:
 
 ```js
 async function request(key, method, settings) {

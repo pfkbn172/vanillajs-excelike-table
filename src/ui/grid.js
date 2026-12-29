@@ -10,6 +10,9 @@ const MAX_PINNED = 0.7;
 /** A word that may not fit on a sheet of paper, such as an address of a web page. */
 const LONG_WORD = /[!-~]{30}/;
 
+/** Characters a number, a date or an amount with its unit has at most. */
+const SHORT_VALUE = 20;
+
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' };
 
 const sameEntries = (a, b) => a && a.every((value, i) => Object.is(value, b[i]));
@@ -61,7 +64,7 @@ export class Grid {
     });
     this.#body.addEventListener('mouseover', (event) => this.#showCutOff(event.target.closest('td')));
     this.#table.addEventListener('focusin', ({ target }) => { if (target.matches(':focus-visible')) this.#uncover(target); });
-    globalThis.addEventListener?.('beforeprint', () => this.#markLongWords(), { signal: this.#listeners.signal });
+    globalThis.addEventListener?.('beforeprint', () => this.#prepareForPaper(), { signal: this.#listeners.signal });
     if (globalThis.ResizeObserver) {
       this.#observer = new ResizeObserver(() => this.#layout());
       this.#observer.observe(this.#scroll);
@@ -169,10 +172,7 @@ export class Grid {
       cell.style.zIndex = i < pins ? `calc(var(--_layer) + var(--_stays-${i}))` : '';
       return cell;
     };
-    const blank = h('tr', {}, columns.map(({ key, align, type, render }, i) => {
-      const isWhole = type !== 'text' && !render;
-      return pin(h('td', { class: `is-${align}${isWhole ? ' is-whole' : ''}`, dataset: { column: key } }), i);
-    }));
+    const blank = h('tr', {}, columns.map(({ key, align }, i) => pin(h('td', { class: `is-${align}`, dataset: { column: key } }), i)));
     [...this.#heads.values()].forEach(pin);
     this.#replace(this.#body, () => this.#bodyRows(blank));
   }
@@ -270,8 +270,13 @@ export class Grid {
   }
 
   /** On paper numbers and words stay whole, and only what could be wider than the sheet is broken. */
-  #markLongWords() {
-    for (const td of this.#body.querySelectorAll('td')) td.classList.toggle('is-long', LONG_WORD.test(td.textContent));
+  #prepareForPaper() {
+    const texts = new Set(this.#view.columns.filter(({ type }) => type === 'text').map(({ key }) => key));
+    for (const td of this.#body.querySelectorAll('td')) {
+      const { textContent: text, classList, dataset } = td;
+      classList.toggle('is-long', LONG_WORD.test(text));
+      classList.toggle('is-whole', !texts.has(dataset.column) && text.length <= SHORT_VALUE);
+    }
   }
 
   /** The whole text of a cell that is cut off appears when the mouse rests on it. */

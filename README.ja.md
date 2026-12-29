@@ -218,7 +218,7 @@ document.querySelector('#table').addEventListener('click', (event) => {
 | `fillWidth` | `true` | 使う人が幅を変えるまで、置き場所いっぱいに広げる |
 | `maxHeight` | – | この高さを超えたら、見出しを残して中だけ送る。`400` や `'60vh'` |
 | `loading` | `false` | 読み込み中と示す |
-| `tableId` | ページと置き場所の id | 設定を保存する名前。書いておくと、ページの住所が変わっても設定が残る |
+| `tableId` | ページと置き場所の id | 設定を保存する名前。表ごとに違う名前を書いておくと、ページの住所が変わっても設定が残る |
 | `persistSettings` | `true` | `false` か、覚える項目の一覧 |
 | `storageAdapter` | `localStorage` | 設定の保存先（[書き方](#設定の保存)） |
 | `renderCellHTML` | `false` | 値を HTML として表示。信用できるデータだけに |
@@ -285,7 +285,7 @@ table.setRules([
 
 変えたらすぐ、`tableId` の名前で保存されます。保存するのは使う人が変えた項目だけなので、あとからアプリ側の初期値を変えても、触っていない人には新しい初期値が届きます。保存できない環境（プライベートモードなど）でも、表はそのまま使えます。`tableId` を書かない時、別のページの表とは（置き場所の id が同じでも）設定が混ざりません。
 
-サーバーに保存する時は、次の形のオブジェクトを渡します。Promise を返しても構いません。`key` は `excelike-table:<tableId>` です。
+サーバーに保存する時は、次の形のオブジェクトを渡します。Promise を返しても構いません。`key` は `excelike-table:<tableId>` です。まだ何も保存されていない時は、2.x の名前（`excelike_table_<tableId>`）でも `load` を1度呼びます。
 
 ```js
 async function request(key, method, settings) {

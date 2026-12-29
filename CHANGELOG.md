@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-29
+
+### Fixed
+
+- “Wrap long text” cuts nothing off any more: a sentence in a column of numbers or dates (“on order”), and a number in a column that is too narrow, wrap too. Where there is room, numbers and dates stay on one line.
+- On paper, words, titles and dates also stay whole when “Wrap long text” is on, and dates with hyphens are not broken.
+- After a double click on the edge of a column with a short title, the funnel no longer drops below the title.
+- On an iPhone, choosing the number of rows per page no longer zooms the page when the text is small.
+
 ## [3.0.1] - 2026-12-29
 
 ### Fixed

@@ -25,12 +25,12 @@ const seen = (locator) =>
   });
 
 /** セルの文字が何行に分かれているか */
-const lines = (page, column) =>
-  page.$$eval(`tbody td[data-column="${column}"]`, (cells) =>
+const lines = (page, column, part = 'tbody td') =>
+  page.$$eval(`${part}[data-column="${column}"]`, (cells) =>
     Math.max(
       ...cells.map((td) => {
         const range = document.createRange();
-        range.selectNodeContents(td);
+        range.selectNodeContents(td.querySelector('.excelike-title') ?? td);
         return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
       }),
     ),
@@ -138,16 +138,25 @@ test.describe('L 初めて使う人の目', () => {
     expect(await value(S.max), '左端から戻す').toBeGreaterThan(40000);
   });
 
-  test('L06 印刷で、数・日付・短い言葉が途中で折れず、長い URL があっても紙からはみ出さない', async ({ open }) => {
-    const { page, table } = await open({ viewport: { width: 720, height: 1000 } });
-    await people(table, { pagination: false }, ['id', 'name', 'state', 'price', 'day', 'note', 'done']);
-    await page.evaluate(() => window.t.setData(window.t.getData().map((r, i) => ({ ...r, note: i ? r.note : `https://example.com/${'path/to/something-'.repeat(8)}` }))));
-    await page.emulateMedia({ media: 'print' });
-    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
-    for (const column of ['id', 'price', 'day', 'done']) expect(await lines(page, column), column).toBe(1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(720);
-    await page.emulateMedia({ media: null });
-  });
+  for (const wrapText of [false, true])
+    test(`L06 印刷で、数・日付・短い言葉・見出しが途中で折れず、長い URL があっても紙からはみ出さない（折り返す ${wrapText ? 'オン' : 'オフ'}）`, async ({ open }) => {
+      const { page, table } = await open({ viewport: { width: 720, height: 1000 } });
+      const columns = ['id', { key: 'name', title: 'Customer' }, { key: 'state', title: 'Status' }, 'price', 'day', 'note', 'done'];
+      await people(table, { pagination: false, wrapText }, columns);
+      await page.evaluate(() => window.t.setData(window.t.getData().map((r, i) => ({ ...r, state: ['Active', 'Paused'][i % 2], day: `2026-01-${10 + (i % 18)}`, note: i ? r.note : `https://example.com/${'path/to/something-'.repeat(8)}` }))));
+      await page.emulateMedia({ media: 'print' });
+      await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+      for (const column of ['id', 'state', 'price', 'day', 'done']) {
+        expect.soft(await lines(page, column), column).toBe(1);
+        expect.soft(await lines(page, column, 'thead th'), `${column} の見出し`).toBe(1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(720);
+      if (wrapText) {
+        await page.evaluate(() => window.t.setData(window.t.getData().map((r) => ({ ...r, state: '1行目\n2行目' }))));
+        expect(await lines(page, 'state'), '文の中の改行は紙でも残る').toBe(2);
+      }
+      await page.emulateMedia({ media: null });
+    });
 
   test('L07 Shift+Tab で戻っても、選んでいる所が固定した列や見出しの下に隠れない', async ({ open }) => {
     const { page, table } = await open({ viewport: { width: 700, height: 560 } });
@@ -190,13 +199,19 @@ test.describe('L 初めて使う人の目', () => {
     expect(still).toEqual([]);
   });
 
-  test('L09 「折り返す」で、見出しは全部読め、数と日付は途中で折れない', async ({ open }) => {
+  test('L09 「折り返す」で、見出しも中身も1つも切れず、数と日付は入る幅があれば折れない', async ({ open }) => {
     const { page, table } = await open(PHONE);
-    await people(table, { wrapText: true, fontSize: 'largest', fillWidth: false }, [{ key: 'name', title: '担当者の名前', width: 90 }, { key: 'price', width: 70 }, { key: 'day', width: 90 }, { key: 'note', width: 120 }]);
-    expect(await page.$$eval('.excelike-title', (e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1 && x.textContent === '担当者の名前').map((x) => x.textContent))).toEqual([]);
+    const cut = () => page.$$eval('.excelike-title, tbody td', (e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+    const columns = (width) => [{ key: 'name', title: '担当者の名前', width: 90 }, { key: 'price', width }, { key: 'day', width }, { key: 'note', width: 120 }];
+    await people(table, { wrapText: true, fontSize: 'largest', fillWidth: false }, columns(150));
+    expect(await cut()).toEqual([]);
     expect(await lines(page, 'price')).toBe(1);
     expect(await lines(page, 'day')).toBe(1);
     expect(await lines(page, 'note')).toBeGreaterThan(2);
+    // 数・日付の列に混じった文と、足りない幅
+    await people(table, { wrapText: true, fontSize: 'largest', fillWidth: false }, columns(60));
+    await page.evaluate(() => window.t.setData(window.t.getData().map((r, i) => (i ? r : { ...r, price: '入荷待ち（仕入れ先に確認中です）', day: '未定（お客様の検収が終わりしだい）' }))));
+    expect(await cut()).toEqual([]);
   });
 
   test('L10 説明書の色の例を貼っても、どの配色でも見出しが読める', async ({ open }) => {
@@ -254,5 +269,20 @@ test.describe('L 初めて使う人の目', () => {
     test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'このブラウザでは指の画面を再現できない');
     await table.open('name');
     expect(await page.locator(S.search).evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+    await table.cancel();
+    expect(await page.locator('.excelike-page-size').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), '件数の選択').toBeGreaterThanOrEqual(16);
   });
+
+  for (const fontSize of ['smallest', 'medium', 'largest'])
+    test(`L15 短い見出しの列を境目のダブルクリックで合わせても、ろうとが下の段に落ちない（文字 ${fontSize}）`, async ({ open }) => {
+      const { page, table } = await open();
+      await table.mount((size) => ({ fontSize: size, fillWidth: false, data: [{ id: 1, 状態: '済', 済: true }], columns: ['id', '状態', '済'] }), fontSize);
+      const height = () => page.locator('thead').evaluate((e) => e.getBoundingClientRect().height);
+      const before = await height();
+      for (const handle of await page.locator('.excelike-resize').all()) await handle.dblclick();
+      expect(await height()).toBeCloseTo(before, 0);
+      await page.locator('.excelike-sort').nth(1).click();
+      await page.locator('.excelike-resize').nth(1).dblclick();
+      expect(await height(), '並べ替えた列').toBeCloseTo(before, 0);
+    });
 });
