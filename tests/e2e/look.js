@@ -144,6 +144,8 @@ export const look = ({ scope, font, lang, state, dark, col }) => {
   // 4. 読めない色
   for (const t of texts) {
     if (t.e.closest(':disabled') || /^\p{Extended_Pictographic}/u.test(t.s)) continue;
+    // 導入先の素のボタンはブラウザが描く。WebKit の答える背景色は、描いている色と違う（撮って確かめた）
+    if (t.e.closest('td button:not([class])')) continue;
     const c = getComputedStyle(t.e);
     const b = backOf(t.e);
     const r = ratio(over(rgba(c.color), b), b);

@@ -329,16 +329,29 @@ test.describe('J 同居', () => {
     expect.soft(await page.$eval('#table th:has([data-column=v])', (e) => e.offsetWidth)).toBe(w + 80);
     expect.soft(await page.locator('#table th[aria-sort]').count()).toBe(0);
   });
-  test('J22 指で列の幅を変えられる', async ({ open }) => {
+  test('J22 指で列の幅を変えられる', async ({ open, browserName }) => {
     const { page, table: t } = await open({ hasTouch: true, viewport: VP.phone });
     await m(t);
     const w = await page.$eval('#table th:has([data-column=id])', (e) => e.offsetWidth);
     const b = await page.locator('.excelike-resize[data-resize=id]').boundingBox();
-    const cdp = await page.context().newCDPSession(page);
-    const at = (x) => [{ x, y: b.y + 5 }];
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(b.x + b.width / 2) });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(b.x + b.width / 2 + 40) });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const [from, y] = [b.x + b.width / 2, b.y + 5];
+    if (browserName === 'chromium') {
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+      await touch('touchStart', { x: from, y });
+      await touch('touchMove', { x: from + 40, y });
+      await touch('touchEnd');
+    } else {
+      // 本物の指の動きは Chromium でしか作れない。ほかでは、指の時に届くはずのイベントを順に送る
+      await page.locator('.excelike-resize[data-resize=id]').evaluate((handle, [x, top]) => {
+        handle.setPointerCapture = () => {}; // 作り物の指では使えない
+        const send = (type, clientX, buttons) => handle.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX, clientY: top, buttons }));
+        send('pointerdown', x, 1);
+        send('pointermove', x + 40, 1);
+        send('pointerup', x + 40, 0);
+      }, [from, y]);
+    }
+    expect(await page.$eval('.excelike-resize', (e) => getComputedStyle(e).touchAction), '指の動きをスクロールに取られない').toBe('none');
     expect(await page.$eval('#table th:has([data-column=id])', (e) => e.offsetWidth)).toBeGreaterThan(w + 20);
   });
 });
