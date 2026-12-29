@@ -660,7 +660,7 @@ test.describe('R 二度目の点検', () => {
   });
 
   test('R65 slot に入れた表の小窓も、まわりのスクロールに付いてくる', async ({ open }) => {
-    const { page, table: t } = await open();
+    const { page } = await open();
     await page.evaluate((rows) => {
       const host = document.body.appendChild(document.createElement('div'));
       host.attachShadow({ mode: 'open' }).innerHTML = '<div style="height:300px;overflow:auto"><slot></slot><div style="height:2000px"></div></div>';
@@ -671,8 +671,7 @@ test.describe('R 二度目の点検', () => {
     const gap = () => page.evaluate((pop) => Math.round(document.querySelector(pop).getBoundingClientRect().top - document.querySelector('th[data-column=city]').getBoundingClientRect().bottom), S.pop);
     const before = await gap();
     await page.evaluate(() => { window.host.shadowRoot.firstChild.scrollTop = 15; });
-    await t.settle(60);
-    expect(await gap()).toBe(before);
+    await expect.poll(gap).toBe(before); // 重い時は、スクロールの知らせが少し遅れて届く
     await page.click('th[data-column=price] .excelike-sort');
     await expect(page.locator(S.pop)).toBeHidden();
   });
