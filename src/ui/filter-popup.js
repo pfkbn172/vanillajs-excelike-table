@@ -50,7 +50,7 @@ export function openFilterPopup({ root, button: funnel, column, filter, rows, di
     result.textContent = count === null ? '' : t('filter.result', { count: count.toLocaleString(), total: rest.allRows.length.toLocaleString() });
   };
   const current = () => {
-    parts[mode] ??= new MODES[mode]({ ...rest, column, filter, rows, t, onInput: () => { touched = true; refresh(); } });
+    parts[mode] ??= new MODES[mode]({ ...rest, column, filter, rows, t, onInput: () => { touched = true; refresh(); }, onError: (message) => popup.reveal(message) });
     return parts[mode];
   };
   const show = (next) => {

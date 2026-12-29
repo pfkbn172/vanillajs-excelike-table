@@ -260,7 +260,7 @@ table.setRules([
 ]);
 ```
 
-Operators: `equals` `not-equals` `greater` `greater-equal` `less` `less-equal` `contains` `not-contains`. `contains` looks at the text on the screen and at the data. `dataType: 'text'`, `'number'` or `'date'` compares in another way than the type of the column. When several rules match, the first in the list wins. Colours are written as `#rrggbb`. Without a text colour, one that is readable on the background is chosen.
+Operators: `equals` `not-equals` `greater` `greater-equal` `less` `less-equal` `contains` `not-contains`. `contains` looks at the text on the screen and at the data. `dataType: 'text'`, `'number'` or `'date'` compares in another way than the type of the column. When several rules match, the first in the list wins. Colours are written as `#rrggbb`. Without a text colour, one that is readable on the background is chosen; without a background, the `dark` theme lightens the text colour.
 
 ### CSV
 
@@ -296,12 +296,13 @@ Let `load` fail when the server does: `null` means that nothing was saved. After
 
 ## Your own look
 
-Set CSS variables on the container or any parent. They win over the theme.
+Set CSS variables on the container or any parent. They win over the theme, whichever one is chosen: always set a background together with its text colour.
 
 ```css
 #table {
   --excelike-accent: #7a3cff;
   --excelike-header-bg: #f4f0ff;
+  --excelike-header-text: #2b1a55;
   --excelike-radius: 0;
 }
 ```
@@ -309,6 +310,13 @@ Set CSS variables on the container or any parent. They win over the theme.
 `--excelike-` followed by: `font` `bg` `text` `muted` `line` `line-width` `hover` `header-bg` `header-text` `accent` `accent-text` `error` `radius` `shadow` `max-height` `color-scheme` (of scroll bars and native inputs: `light`, `dark` or `light dark`).
 
 Every class starts with `excelike`, and nothing outside the table is styled.
+
+The other way round, the style sheet of your page does not reach the parts of the table: no `td { … }`, however specific, changes its font size, borders or buttons. From the page the table takes only the font family and, for the line above and below it, the text colour. What you render into a cell is yours and keeps your styles. (`!important` always wins; avoid it on bare `table`, `td` or `button`.) To restyle a part beyond the variables, load the style sheet in a cascade layer; your own rules outside of it then win:
+
+```css
+@import url("excelike-table.css") layer(excelike);
+.excelike-table td { vertical-align: top; }
+```
 
 ## How it behaves
 

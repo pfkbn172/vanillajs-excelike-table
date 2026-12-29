@@ -6,7 +6,7 @@ Most applications only change the version: `new ExceLikeTable(container, { data,
 
 ## Check these
 
-**1. Your CSS and tests that use class names of the table.** Every class now starts with `excelike`, so that nothing collides with your page.
+**1. Your CSS and tests that use class names of the table.** Every class now starts with `excelike`, so that nothing collides with your page. The styles of the page no longer reach the table either: use the CSS variables, or [load the style sheet in a cascade layer](README.md#your-own-look) and your own rules win.
 
 | Version 2 | Version 3 |
 |---|---|

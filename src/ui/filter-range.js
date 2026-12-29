@@ -42,7 +42,7 @@ export class RangeFilter {
   #message;
   #sliders = [];
 
-  /** Same context as ValuesFilter. */
+  /** Same context as ValuesFilter, and `onError(element)` when a message appeared. */
   constructor(context) {
     const { column, allRows, filter, t } = context;
     this.#context = context;
@@ -88,10 +88,13 @@ export class RangeFilter {
   }
 
   #changed() {
-    this.#message.textContent = this.error;
-    for (const input of this.#inputs) input.setAttribute('aria-invalid', String(Boolean(this.error)));
+    const { error } = this;
+    const isNew = error !== this.#message.textContent;
+    this.#message.textContent = error;
+    for (const input of this.#inputs) input.setAttribute('aria-invalid', String(Boolean(error)));
     this.#moveSliders();
     this.#context.onInput();
+    if (isNew && error) this.#context.onError(this.#message);
   }
 
   /** Two native sliders on one track, so that arrow keys and screen readers work by themselves. */
@@ -117,5 +120,8 @@ export class RangeFilter {
       const value = this.#values[i];
       slider.value = String(Number.isFinite(value) ? value : i ? slider.max : slider.min);
     });
+    // Where both handles meet, the one in front must be the one that still has room to move.
+    const [low] = this.#sliders;
+    if (low) low.style.zIndex = Number(low.value) > (Number(low.min) + Number(low.max)) / 2 ? '1' : '';
   }
 }

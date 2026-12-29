@@ -7,6 +7,9 @@ import { listenToResize } from './resize.js';
 /** Pinned columns may cover this much of the view; further ones scroll, or nothing else could be seen. */
 const MAX_PINNED = 0.7;
 
+/** A word that may not fit on a sheet of paper, such as an address of a web page. */
+const LONG_WORD = /[!-~]{30}/;
+
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' };
 
 const sameEntries = (a, b) => a && a.every((value, i) => Object.is(value, b[i]));
@@ -26,7 +29,10 @@ export class Grid {
   #loading = h('div', { class: 'excelike-loading', role: 'status' });
   #scroll = h('div', { class: 'excelike-scroll', role: 'region', tabindex: '0' }, this.#table, this.#empty);
   #observer = null;
+  #listeners = new AbortController();
   #isDragging = false;
+  /** What the pinned columns cover of the view. */
+  #covered = { columns: 0, width: 0 };
 
   /**
    * @param {object} on
@@ -54,6 +60,8 @@ export class Grid {
       fit: (key) => on.resize(Object.fromEntries(new Map(this.#widths).set(key, this.#fittingWidth(key)))),
     });
     this.#body.addEventListener('mouseover', (event) => this.#showCutOff(event.target.closest('td')));
+    this.#table.addEventListener('focusin', ({ target }) => { if (target.matches(':focus-visible')) this.#uncover(target); });
+    globalThis.addEventListener?.('beforeprint', () => this.#markLongWords(), { signal: this.#listeners.signal });
     if (globalThis.ResizeObserver) {
       this.#observer = new ResizeObserver(() => this.#layout());
       this.#observer.observe(this.#scroll);
@@ -62,6 +70,7 @@ export class Grid {
 
   destroy() {
     this.#observer?.disconnect();
+    this.#listeners.abort();
   }
 
   scrollToTop() {
@@ -154,15 +163,17 @@ export class Grid {
   #buildBody() {
     const { columns, pinned } = this.#view;
     const pins = columns.filter(({ key }) => pinned.includes(key)).length;
-    const blank = h('tr', {}, columns.map(({ key, align }, i) => {
-      const td = h('td', { class: `is-${align}${i < pins ? ' is-pinned' : ''}`, dataset: { column: key } });
-      if (i < pins) td.style.insetInlineStart = `var(--_start-${i})`;
-      return td;
+    const pin = (cell, i) => {
+      cell.classList.toggle('is-pinned', i < pins);
+      cell.style.insetInlineStart = i < pins ? `var(--_start-${i})` : '';
+      cell.style.zIndex = i < pins ? `calc(var(--_layer) + var(--_stays-${i}))` : '';
+      return cell;
+    };
+    const blank = h('tr', {}, columns.map(({ key, align, type, render }, i) => {
+      const isWhole = type !== 'text' && !render;
+      return pin(h('td', { class: `is-${align}${isWhole ? ' is-whole' : ''}`, dataset: { column: key } }), i);
     }));
-    [...this.#heads.values()].forEach((th, i) => {
-      th.classList.toggle('is-pinned', i < pins);
-      th.style.insetInlineStart = i < pins ? `var(--_start-${i})` : '';
-    });
+    [...this.#heads.values()].forEach(pin);
     this.#replace(this.#body, () => this.#bodyRows(blank));
   }
 
@@ -217,11 +228,17 @@ export class Grid {
     const { columns, pinned } = this.#view;
     const limit = this.#scroll.clientWidth * MAX_PINNED;
     let left = 0;
+    this.#covered = { columns: 0, width: 0 };
     columns.forEach(({ key }, i) => {
       const width = widths.get(key);
       this.#cols.get(key).style.setProperty('--_col-width', `${width}px`);
       this.#heads.get(key).querySelector('.excelike-resize')?.setAttribute('aria-valuenow', String(width));
-      if (pinned.includes(key)) style.setProperty(`--_start-${i}`, !limit || left + width <= limit ? `${left}px` : 'auto');
+      if (pinned.includes(key)) {
+        const stays = !limit || left + width <= limit;
+        style.setProperty(`--_start-${i}`, stays ? `${left}px` : 'auto');
+        style.setProperty(`--_stays-${i}`, stays ? '1' : '0');
+        if (stays) this.#covered = { columns: i + 1, width: left + width };
+      }
       left += width;
     });
     style.setProperty('--_table-width', `${left}px`);
@@ -237,6 +254,24 @@ export class Grid {
     classList.remove('is-measuring');
     this.#showWidths(this.#widths);
     return Math.max(MIN_WIDTH, Math.min(needed, Math.max(this.#scroll.clientWidth, this.#widths.get(key))));
+  }
+
+  /** A control reached with the keyboard may lie below the header or a pinned column; for the browser it is in view there. */
+  #uncover(control) {
+    const cell = control.closest('th, td');
+    const view = this.#scroll.getBoundingClientRect();
+    const at = control.getBoundingClientRect();
+    const isRightToLeft = getComputedStyle(this.#table).direction === 'rtl';
+    const { columns, width } = this.#covered;
+    const aside = isRightToLeft ? at.right - (view.right - width) : view.left + width - at.left;
+    if (cell.cellIndex >= columns && aside > 0) this.#scroll.scrollLeft += isRightToLeft ? aside : -aside;
+    const above = this.#headRow.firstChild.getBoundingClientRect().bottom - at.top;
+    if (this.#body.contains(cell) && above > 0) this.#scroll.scrollTop -= above;
+  }
+
+  /** On paper numbers and words stay whole, and only what could be wider than the sheet is broken. */
+  #markLongWords() {
+    for (const td of this.#body.querySelectorAll('td')) td.classList.toggle('is-long', LONG_WORD.test(td.textContent));
   }
 
   /** The whole text of a cell that is cut off appears when the mouse rests on it. */

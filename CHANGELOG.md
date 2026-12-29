@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-29
+
+### Fixed
+
+- The style sheet of the page no longer gets into the table. With a rule such as `.post .entry-content table { font-size: 15px }`, common in WordPress themes, the text size chosen in the menu changed the menu but not the cells, and borders, widths and row heights came out differently. The table now looks the same on every page. To restyle its parts with your own CSS, load the style sheet in a cascade layer (see “Your own look” in the README).
+- When the pinned columns are too wide for the view, the ones that do not fit pass below the ones that stay, not over them.
+- In a flex or grid layout (a page with a side bar), a `fieldset` or a layout table, the table no longer makes the page wider, and it becomes narrower with the window.
+- The message about a wrong range could be below the edge of the filter window. The window now makes room for it, and the text also fits dates.
+- When both handles of the range met at the right end, neither could be moved back.
+- On paper, numbers, dates and words are no longer broken in the middle. With “Wrap long text”, numbers and dates stay whole, and long column titles wrap too.
+- Going back with Shift+Tab, the focused control is no longer covered by a pinned column or the header.
+- Checkboxes follow the text size.
+- In the dark theme, the text colour of a rule without a background is lightened so that it can be read.
+- The buttons of `ColumnHelpers.actions()` wrap when the text is large instead of being cut off.
+- In Firefox, the year in the date fields of a range was cut off.
+- On an iPhone, touching a field of the filter window no longer zooms the page.
+
 ## [3.0.0] - 2026-12-29
 
 Rewritten from the design up. See [UPGRADING.md](UPGRADING.md); most applications only change the version.

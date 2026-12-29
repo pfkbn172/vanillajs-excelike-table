@@ -37,7 +37,9 @@ const browserFooter = `
   root.TABLE_CONFIG = api.TABLE_CONFIG;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this, __ExceLikeTable);`;
 
-const css = readFileSync(join(root, 'src/style.css'), 'utf8');
+// Browsers of the README: nested rules are written out for them.
+const cssOptions = { loader: 'css', target: ['chrome114', 'firefox125', 'safari17'] };
+const css = (await transform(readFileSync(join(root, 'src/style.css'), 'utf8'), cssOptions)).code;
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
@@ -62,7 +64,7 @@ await build({
   footer: { js: `${browserFooter}\n})();` },
 });
 
-const minCss = (await transform(css, { loader: 'css', minify: true })).code;
+const minCss = (await transform(css, { ...cssOptions, minify: true })).code;
 writeFileSync(join(dist, 'excelike-table.css'), `${banner}\n${css}`);
 writeFileSync(join(dist, 'excelike-table.min.css'), `${banner}\n${minCss}`);
 

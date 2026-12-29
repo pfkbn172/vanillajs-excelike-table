@@ -168,7 +168,7 @@ const ja = {
   'filter.includeBlanks': '空白の行も表示する',
   'filter.dataRange': 'データの範囲: {min} 〜 {max}',
   'filter.invalid': '正しい値を入れてください',
-  'filter.reversed': '下限が上限より後になっています',
+  'filter.reversed': '範囲の始めと終わりが逆になっています',
   'filter.result': '{total}件中{count}件',
   'filter.clear': '絞り込みを解除',
   'filter.ok': 'OK',

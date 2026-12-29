@@ -275,7 +275,7 @@ table.setRules([
 ]);
 ```
 
-条件: `equals`（等しい）`not-equals`（等しくない）`greater`（より大きい）`greater-equal`（以上）`less`（より小さい）`less-equal`（以下）`contains`（含む）`not-contains`（含まない）。`contains` は、画面の文字とデータの両方を見ます。`dataType` に `'text'`・`'number'`・`'date'` を書くと、列の種類とは別の比べ方になります。いくつも当てはまる時は、上にある規則が優先です。色は `#rrggbb` で書きます。文字の色を省くと、背景の上で読める色になります。
+条件: `equals`（等しい）`not-equals`（等しくない）`greater`（より大きい）`greater-equal`（以上）`less`（より小さい）`less-equal`（以下）`contains`（含む）`not-contains`（含まない）。`contains` は、画面の文字とデータの両方を見ます。`dataType` に `'text'`・`'number'`・`'date'` を書くと、列の種類とは別の比べ方になります。いくつも当てはまる時は、上にある規則が優先です。色は `#rrggbb` で書きます。文字の色を省くと、背景の上で読める色になります。背景を省いて文字の色だけにすると、`dark` の配色では明るめに変わります。
 
 ### CSV
 
@@ -311,12 +311,13 @@ new ExceLikeTable('#table', {
 
 ## 見た目を合わせる
 
-置き場所か、その親に CSS 変数を書きます。配色（`theme`）より優先されます。
+置き場所か、その親に CSS 変数を書きます。どの配色（`theme`）を選んでも、こちらが優先されます。地の色を決める時は、文字の色も組で決めてください。
 
 ```css
 #table {
   --excelike-accent: #7a3cff;
   --excelike-header-bg: #f4f0ff;
+  --excelike-header-text: #2b1a55;
   --excelike-radius: 0;
 }
 ```
@@ -324,6 +325,13 @@ new ExceLikeTable('#table', {
 `--excelike-` のあとに: `font` `bg` `text` `muted` `line` `line-width` `hover` `header-bg` `header-text` `accent` `accent-text` `error` `radius` `shadow` `max-height` `color-scheme`（スクロールバーや入力欄の明暗。`light`・`dark`・`light dark`）。
 
 クラスの名前はすべて `excelike` で始まり、表の外の見た目には影響しません。
+
+反対に、ページ側の CSS も表の部品には届きません。`td { … }` をどれだけ強く書いても、文字の大きさ・線・ボタンは変わりません。ページから受け取るのは、書体と、表の上下にある行の文字の色だけです。セルの中に自分で描いたものには、ページの CSS がそのまま効きます（`!important` はいつも勝つので、`table`・`td`・`button` にそのまま付けるのは避けてください）。変数より細かく変えたい時は、CSS をカスケードレイヤーで読むと、レイヤーの外に書いた指定が勝ちます。
+
+```css
+@import url("excelike-table.css") layer(excelike);
+.excelike-table td { vertical-align: top; }
+```
 
 ## 動き
 

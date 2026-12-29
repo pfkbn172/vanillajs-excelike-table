@@ -1,6 +1,6 @@
 {
   "name": "vanillajs-excelike-table",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Excel-like data table in plain JavaScript: sorting, Excel-style filters, pagination, column pinning, conditional formatting and CSV export with zero configuration.",
   "type": "module",
   "main": "./dist/excelike-table.cjs",

@@ -57,6 +57,6 @@ test('only #rrggbb is a colour, and text on it stays readable', () => {
   assert.deepEqual(['#A1b2C3', 'red', '#fff', 'url(x)', 1].map(isColor), [true, false, false, false, false]);
   assert.deepEqual(['#ffffff', '#000000', '#ffff00', '#0000ff'].map(readableOn), ['#1f1f1f', '#ffffff', '#1f1f1f', '#ffffff']);
   assert.equal(formatStyle({ backgroundColor: '#000000' }).color, '#ffffff');
-  assert.deepEqual(formatStyle({ textColor: '#123456', bold: true, italic: true, underline: true }), { backgroundColor: '', color: '#123456', fontWeight: 'bold', fontStyle: 'italic', textDecoration: 'underline' });
+  assert.deepEqual(formatStyle({ textColor: '#123456', bold: true, italic: true, underline: true }), { backgroundColor: '', color: 'color-mix(in srgb, #123456 var(--_tint), white)', fontWeight: 'bold', fontStyle: 'italic', textDecoration: 'underline' });
   assert.equal(formatStyle({}).color, '');
 });

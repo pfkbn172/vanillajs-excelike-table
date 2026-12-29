@@ -102,11 +102,12 @@ export function compileRules(rules, columns, cells) {
   };
 }
 
-/** CSS for a format. Without a text colour, one that can be read on the background is chosen. */
+/** CSS for a format. Without a text colour, one that can be read on the background is chosen; without a background, the theme may lighten the text. */
 export function formatStyle({ backgroundColor, textColor, bold, italic, underline }) {
+  const onTheme = textColor && !backgroundColor;
   return {
     backgroundColor: backgroundColor ?? '',
-    color: textColor ?? (backgroundColor ? readableOn(backgroundColor) : ''),
+    color: onTheme ? `color-mix(in srgb, ${textColor} var(--_tint), white)` : textColor ?? (backgroundColor ? readableOn(backgroundColor) : ''),
     fontWeight: bold ? 'bold' : '',
     fontStyle: italic ? 'italic' : '',
     textDecoration: underline ? 'underline' : '',

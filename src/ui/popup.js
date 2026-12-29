@@ -78,6 +78,12 @@ export class Popup {
     style.left = `${clamp(left, MARGIN, lastLeft)}px`;
   }
 
+  /** Something inside appeared while the popup was open: make room for it and show it. */
+  reveal(element) {
+    this.place();
+    element.scrollIntoView({ block: 'nearest' });
+  }
+
   #listen() {
     const { signal } = this.#listeners;
     const place = () => this.place();

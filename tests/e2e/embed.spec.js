@@ -91,19 +91,20 @@ test.describe('J 同居', () => {
     const y = await look(b.page);
     expect(y.filter((s, i) => s !== x[i]).map((s) => s.split('|')[0])).toEqual([]);
   });
-  test('J05 スタイルのうち、表の外にも効きうる指定がない', async () => {
-    const body = CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
-    const flat = (text) => {
-      let out = text;
-      while (/\([^()]*\)/.test(out)) out = out.replace(/\([^()]*\)/g, '');
-      return out;
-    };
-    const sel = [...flat(body).matchAll(/([^{}@;]+)\{/g)]
-      .flatMap((x) => x[1].split(','))
-      .map((s) => s.trim())
-      .filter((s) => s && !/^(@|media\b)/.test(s));
-    const loose = [...new Set(sel.filter((s) => !/excelike|enhanced-table|\.cf-|:root/.test(s)).map((s) => s.match(/^[.#]?[\w-]+/)?.[0]))];
-    expect(loose.length, `${loose.length}種 ${loose.slice(0, 25).join(' ')}`).toBe(0);
+  test('J05 スタイルは、どの規則も表の部品だけに効く', async ({ open }) => {
+    const { page } = await open();
+    const loose = await page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      const styles = (rules) => [...rules].flatMap((r) => (r instanceof CSSStyleRule ? [r] : r instanceof CSSKeyframesRule ? [] : styles(r.cssRules)));
+      const all = styles(sheet.cssRules);
+      // 1つの規則にまとめた選択子の、どれもが「.excelike か、その中」で始まる
+      const parts = (text) => text.split(/,(?![^(]*\))/).map((x) => x.trim());
+      const scoped = (x) => /^(:is\(\.excelike, #excelike#excelike#excelike\)|\.excelike)(?![\w-])/.test(x);
+      return { count: all.length, loose: all.flatMap((r) => parts(r.selectorText)).filter((x) => !scoped(x)) };
+    }, CSS);
+    expect(loose.count).toBeGreaterThan(50);
+    expect(loose.loose).toEqual([]);
   });
   const FW = {
     'Bootstrap 風の指定':
