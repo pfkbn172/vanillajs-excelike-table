@@ -1,18 +1,30 @@
-# VanillaJS ExceLikeTable
+# ExceLikeTable
 
-素の JavaScript で動く、Excel のような表です。オブジェクトの配列を渡すだけで、並べ替え・Excel 風の絞り込み・ページ送り・列の幅変更／固定／表示切り替え・条件付き書式・CSV 書き出しが使えます。フレームワークも設定も要りません。
+Web アプリに組み込む、Excel のような表です。素の JavaScript で動きます。オブジェクトの配列を渡すだけで、並べ替え・絞り込み・列の幅と固定と表示・色付け・CSV 書き出しが使えます。操作は Excel や Google スプレッドシートと同じなので、使う人は迷いません。見るための表なので、セルをその場で書き換えることはできません。[行を押した時](#行を押した時)に、アプリの編集画面を開けます。
 
-![npm version](https://img.shields.io/npm/v/vanillajs-excelike-table.svg)
-![License](https://img.shields.io/npm/l/vanillajs-excelike-table.svg)
+[![npm version](https://img.shields.io/npm/v/vanillajs-excelike-table.svg)](https://www.npmjs.com/package/vanillajs-excelike-table)
+[![License: MIT](https://img.shields.io/npm/l/vanillajs-excelike-table.svg)](LICENSE)
 
-[English README](README.md)
+[English](README.md) · [2.x からの更新](UPGRADING.ja.md) · [変更の履歴（英語）](CHANGELOG.md)
+
+![絞り込みの小窓を開いた表](docs/images/table.ja.png)
+
+- **1行で始められる。** 列・種類・絞り込みは、データから自動で決まります。
+- **組み込むための作り。** メニュー、その中の1項目、並べ替え、絞り込み、ページ送り。アプリに要らないものは外せます。
+- **ほかを壊さない。** 依存ライブラリなし・表の外に効くスタイルなし・外部への通信なし。厳しい CSP、フォームやダイアログの中、iframe、Shadow DOM でも動きます。
+- **だれでも使える。** キーボード・読み上げ・指の操作に対応。日本語と英語つきで、ほかの言語も足せます。
+- **小さくて速い。** JavaScript 28 KB・CSS 4 KB（gzip）。10万行の並べ替えが約0.1秒です。
 
 ## すぐに使う
 
-### バンドラーを使う場合（Vite・webpack・Next.js など）
+### バンドラー（Vite・webpack など）を使う場合
 
 ```bash
 npm install vanillajs-excelike-table
+```
+
+```html
+<div id="table"></div>
 ```
 
 ```js
@@ -20,36 +32,38 @@ import ExceLikeTable from 'vanillajs-excelike-table';
 import 'vanillajs-excelike-table/styles';
 
 new ExceLikeTable('#table', {
-  data: [
-    { id: 1, name: '山田', age: 28, city: '東京' },
-    { id: 2, name: '佐藤', age: 32, city: '大阪' },
-  ],
+  tableId: 'people',
   locale: 'ja',
+  data: [
+    { id: 1, 名前: '山田', 年齢: 28, 入社日: '2026-04-01' },
+    { id: 2, 名前: '佐藤', 年齢: 32, 入社日: '2025-10-01' },
+  ],
 });
 ```
 
-```html
-<div id="table"></div>
-```
-
-これだけで、データのキーごとに列ができ、すべての機能が有効になります。
-
-### ビルドなしで使う場合（CDN）
+### ビルドなしで使う場合
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanillajs-excelike-table@2/dist/excelike-table.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanillajs-excelike-table@3/dist/excelike-table.min.css">
 <div id="table"></div>
-<script src="https://cdn.jsdelivr.net/npm/vanillajs-excelike-table@2/dist/excelike-table.browser.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanillajs-excelike-table@3/dist/excelike-table.browser.js"></script>
 <script>
-  new ExceLikeTable('#table', { data: [{ id: 1, name: '山田' }, { id: 2, name: '佐藤' }], locale: 'ja' });
+  new ExceLikeTable('#table', {
+    tableId: 'people',
+    locale: 'ja',
+    data: [
+      { id: 1, 名前: '山田', 年齢: 28, 入社日: '2026-04-01' },
+      { id: 2, 名前: '佐藤', 年齢: 32, 入社日: '2025-10-01' },
+    ],
+  });
 </script>
 ```
 
-1ファイルで済ませたい場合は `dist/excelike-table.bundle.min.js` を使ってください。CSS が含まれているので `<link>` は不要です。
+`<link>` を書きたくない時は、スタイルも入った1ファイル `excelike-table.bundle.min.js` を使えます。
 
-### Next.js・Nuxt・Astro（サーバーサイドレンダリング）
+### React・Next.js などで使う場合
 
-サーバー側で import しても問題ありません。表の作成は、要素ができた後にブラウザ側で行います。
+サーバー側で import しても問題ありません。表はブラウザ側で作り、`destroy()` で片付けます。
 
 ```jsx
 'use client';
@@ -58,124 +72,309 @@ import ExceLikeTable from 'vanillajs-excelike-table';
 import 'vanillajs-excelike-table/styles';
 
 export default function People({ rows }) {
-  const ref = useRef(null);
+  const container = useRef(null);
+  const table = useRef(null);
   useEffect(() => {
-    const table = new ExceLikeTable(ref.current, { data: rows, locale: 'ja' });
-    return () => table.destroy();
-  }, [rows]);
-  return <div ref={ref} />;
+    table.current = new ExceLikeTable(container.current, { tableId: 'people', locale: 'ja' });
+    return () => table.current.destroy();
+  }, []);
+  useEffect(() => table.current.setData(rows), [rows]);
+  return <div ref={container} />;
 }
 ```
 
-## 列の指定
+### TypeScript
 
-列の指定は省略できます。細かく決めたいときだけ並べてください。文字列は `{ key }` の省略形で、`title` と `dataIndex` は省略すると `key` と同じになります。
+型は同梱しています。行の型を書くと、列や関数にもその型が付きます。
 
-```js
-new ExceLikeTable('#table', {
-  data: employees,
-  columns: [
-    'name',                                   // { key: 'name' } と同じ
-    { key: 'dept', title: '部署', width: 180 },
-    { key: 'salary', title: '年収', filterType: 'range' },
-    { key: 'id', title: 'ID', sortable: false, filterable: false, pinned: true },
-  ],
-});
+```ts
+import ExceLikeTable, { type ExceLikeTableOptions } from 'vanillajs-excelike-table';
+
+interface Person { id: number; name: string; age: number }
+
+const options: ExceLikeTableOptions<Person> = {
+  data: people,
+  columns: ['name', { key: 'age', format: (age, person) => `${age}歳（${person.name}）` }],
+};
+new ExceLikeTable('#table', options);
 ```
 
-| 項目 | 既定値 | 説明 |
-|---|---|---|
-| `key` | — | 列の識別子。必須（`dataIndex` があれば省略可） |
-| `title` | `key` | 見出しの文字 |
-| `dataIndex` | `key` | 各行から読むプロパティ名 |
-| `width` | `150` | 幅（px）。利用者がドラッグで変更できます |
-| `sortable` / `filterable` | `true` | この列だけ並べ替え・絞り込みを止める |
-| `filterType` | 自動 | `'text'`、`'range'`（数値の範囲）、`'date-hierarchy'`（年→月→日）。日付の列は自動で判定します |
-| `render` | — | `(value, row) => 文字列 \| Node`。**文字列を返すと HTML として描かれます。** 自分で書いたものでないデータは必ずエスケープしてください |
-| `pinned` / `hidden` | `false` | 最初から固定する／隠す |
+## 使わせる機能を選ぶ
 
-### 列のヘルパー
+最初は全部使えます。アプリに要らないものを外してください。
+
+| したいこと | 指定 |
+|---|---|
+| 設定メニュー（⚙）を出さない | `menu: false` |
+| メニューの項目を選ぶ（書いた順に並ぶ） | `menu: ['columns', 'csv']` |
+| ただの表にする | `menu: false, sortable: false, filterable: false, resizable: false, pagination: false` |
+| 1つの列だけ絞り込みを外す | `{ key: 'note', filterable: false }` |
+| 使う人が外せない絞り込みをかける | `filters: { state: ['受付中'] }` と `{ key: 'state', filterable: false }` |
+| 隠せない列にする | `{ key: 'name', hideable: false }` |
+| 設定を覚えさせない | `persistSettings: false` |
+| 列の幅だけ覚えさせる | `persistSettings: ['widths']` |
+
+メニューの項目:
+
+| 名前 | 画面の言葉 |
+|---|---|
+| `clearFilters` | すべての絞り込みを解除 |
+| `columns` | 列の表示と固定 |
+| `rules` | 条件付き書式 |
+| `csv` | CSVで書き出す |
+| `wrapText` | 長い文字を折り返す |
+| `fontSize` | 文字の大きさ |
+| `cellPadding` | 行の高さ |
+| `theme` | 配色 |
+| `language` | 言語 |
+| `reset` | 表示を最初の状態に戻す |
+
+メニューから外した機能もメソッドとして使えるので、アプリのボタンから呼べます。
+
+```js
+const table = new ExceLikeTable('#table', { data, menu: false });
+exportButton.onclick = () => table.exportCSV({ filename: '社員.csv' });
+columnsButton.onclick = () => table.showColumnSettings();
+```
+
+表の中で変えられない項目は保存もされません。「前の設定が残って戻せない」ということは起きません。
+
+## 列
+
+`columns` を省くと、データの項目ごとに列ができます。決めたい時は並べて書きます。文字だけなら `{ key }` の略です。
 
 ```js
 import ExceLikeTable, { ColumnHelpers } from 'vanillajs-excelike-table';
 
-columns: [
-  ColumnHelpers.text('name', '氏名'),
-  ColumnHelpers.number('price', '価格', { currency: '¥' }),   // 1234567 → ¥1,234,567
-  ColumnHelpers.date('joined', '入社日'),                    // 日付の絞り込み＋地域に合わせた表示
-  ColumnHelpers.status('state', '状態', { 稼働中: '#52c41a', 停止: '#faad14' }),
-  ColumnHelpers.actions('操作', [{ key: 'edit', label: '編集' }]),
-]
+new ExceLikeTable('#table', {
+  data,
+  columns: [
+    { key: 'name', title: '名前', pinned: true, hideable: false },
+    'city',
+    { key: 'price', title: '価格', type: 'number', width: 120, format: (value) => (value === null ? '' : `${value}円`) },
+    ColumnHelpers.date('joined', '入社日'),
+    ColumnHelpers.status('state', '状態', { 在籍: '#237804', 休職: '#d48806' }),
+    ColumnHelpers.actions('操作', [{ key: 'edit', label: '編集', onClick: (row) => edit(row) }]),
+  ],
+});
 ```
 
-ヘルパーは、描くデータを自動でエスケープします。
+| 項目 | 省いた時 | |
+|---|---|---|
+| `key` | – | 列の名前（重ならないもの）。`dataIndex` があれば省ける |
+| `dataIndex` | `key` | 値が入っている項目。オブジェクトの中の値を出す時は、`render` を使うか、先に行を作り直す |
+| `title` | `key` | 見出しの文字 |
+| `width` | 150 | 幅（px）。`120` か `'120px'` |
+| `grow` | `width` が無ければ `true` | 空いた幅を分け合う |
+| `type` | 値から決まる | `'text'`・`'number'`・`'date'`・`'boolean'`。並べ替え・絞り込み・寄せ方が決まる |
+| `filterType` | `type` から | `'text'` は値の一覧だけ、`'range'` は範囲の画面から始まる。`'number'`・`'date-hierarchy'`（2.x の書き方）は `type` を決める |
+| `align` | `type` から | `'left'`・`'center'`・`'right'` |
+| `sortable` `filterable` `resizable` | `true` | 表全体の指定より優先 |
+| `hideable` | `true` | `false` なら、使う人が隠せない |
+| `pinned` `hidden` | `false` | 最初の状態 |
+| `format` | – | `(値, 行, 言語) => 文字`。どんなデータでも安全 |
+| `render` | – | `(値, 行) => 要素か HTML の文字`。**HTML はそのまま入る**（[安全性](#安全性)）。`format` も書くと、絞り込みの一覧と CSV には `format` の文字を使う |
+| `csvValue` | – | `(値, 行) => CSV に書く値`。`false` なら、その列は CSV に出さない |
+| `sorter` | – | `(行A, 行B, 向き) => 数`。昇順として書く。降順では行Aと行Bが入れ替わって呼ばれるので、いつも先頭や最後に置きたい行がある時は`向き`（`'asc'`・`'desc'`）を見る |
+| `onFilter` | – | `(値, 行) => 真偽`。絞り込みで選んだ値に、その行が当てはまるか |
+
+**ヘルパー**は普通の列の定義を返します。最後の引数で同じ項目を足せます: `text(key, title)`・`number(key, title, { currency })`・`date(key, title)`・`status(key, title, { 値: 色 })`・`actions(title, [{ key, label, onClick }])`。`actions` の列は名前が `actions` で、CSV には出ません。2つ置く時は、2つ目に名前を付けます: `actions(title, ボタン, { key: 'actions2' })`。
+
+**種類**は、空白を除いた値から決まります。`'12'` は数、`'007'` は番号（文字）のまま、`2026-01-05`・`2026/1/5`・`2026年1月5日` は日付です。はっきり決めたい時は `type` を書いてください。
+
+### 行を押した時
+
+各行には `rowKey` の値が `data-row-key` として付いています。聞く場所は1つで足ります。
+
+```js
+document.querySelector('#table').addEventListener('click', (event) => {
+  const row = event.target.closest('tr[data-row-key]');
+  if (row && !event.target.closest('button, a')) openForm(row.dataset.rowKey);
+});
+```
+
+保存が終わったら、新しい行を `setData()` に渡します。並べ替え・絞り込み・幅・ページはそのままです。
 
 ## オプション
 
-| オプション | 既定値 | 説明 |
+| 名前 | 省いた時 | |
 |---|---|---|
-| `data` | `[]` | 行オブジェクトの配列 |
-| `columns` | データから自動 | 上記を参照 |
-| `pagination` | `{ pageSize: 10, showSizeChanger: true }` | オブジェクトで調整（`pageSize`、`showTotal(total, [from, to])`）。`false` で無効 |
-| `locale` | `'en'` | 画面の言語。`'en'` または `'ja'` |
-| `tableId` | 要素の id | 利用者の設定を保存するときのキー |
-| `persistSettings` | `true` | 並べ替え・絞り込み・列幅・固定／非表示の列・文字サイズ・テーマを `localStorage` に記憶する |
-| `rowKey` | `'id'` | 行を一意に決めるプロパティ |
-| `bordered` / `size` | `true` / `'middle'` | 見た目（`size` は `'small'`・`'middle'`・`'large'`） |
-| `renderCellHTML` | `false` | セルの値を HTML として描く。信頼できるデータのときだけ使ってください |
+| `data` | `[]` | 行のオブジェクトの配列 |
+| `columns` | データから | 上のとおり |
+| `rowKey` | `'id'` | 項目の名前か `(行) => id`。各行の `data-row-key` に入る |
+| `pagination` | `{ pageSize: 10 }` | `{ pageSize, showSizeChanger, pageSizes, current, showTotal }`。`false` で全部を1ページに。`pageSizes` は `[10, 20, 50, 100]`、`showTotal` は `(件数, [何件目から, 何件目まで]) => 文字` |
+| `sortable` `filterable` `resizable` | `true` | 全部の列への指定 |
+| `menu` | `true` | `false` か、項目の一覧 |
+| `sort` | `null` | 最初の並び `{ column, direction }` |
+| `filters` | `{}` | 最初の絞り込み（[書き方](#絞り込み)） |
+| `rules` | `[]` | 最初の条件付き書式（[書き方](#条件付き書式)） |
+| `theme` | `'classic'` | `classic` `modern` `professional` `ocean` `dark` `subtle` `vibrant` `nature` |
+| `fontSize` | `'medium'` | `smallest` `small` `medium` `large` `largest` |
+| `cellPadding` | `'standard'` | `narrow` `standard` `wide` |
+| `wrapText` | `false` | 長い文字を切らずに折り返す |
+| `locale` | `'en'` | `'ja'`・`'en'`・自分で足した言語 |
+| `i18nMessages` | – | 画面の言葉の差し替え。`{ 'filter.ok': '絞り込む' }` か、言語ごとに `{ ja: { 'filter.ok': '絞り込む' } }`。名前の一覧は `TABLE_CONFIG.TEXTS` |
+| `bordered` | `true` | 列の間の線 |
+| `fillWidth` | `true` | 使う人が幅を変えるまで、置き場所いっぱいに広げる |
+| `maxHeight` | – | この高さを超えたら、見出しを残して中だけ送る。`400` や `'60vh'` |
+| `loading` | `false` | 読み込み中と示す |
+| `tableId` | ページと置き場所の id | 設定を保存する名前。書いておくと、ページの住所が変わっても設定が残る |
+| `persistSettings` | `true` | `false` か、覚える項目の一覧 |
+| `storageAdapter` | `localStorage` | 設定の保存先（[書き方](#設定の保存)） |
+| `renderCellHTML` | `false` | 値を HTML として表示。信用できるデータだけに |
+| `onChange` | – | `(状態, 変わった項目) => {}`。変わるたびに呼ばれる。例: `['sort']` |
+
+動かない指定をすると、どこが違うかを書いた `TypeError` が出ます。無い名前（`pagesize` のような書き間違い・データに無い列）は、コンソールで知らせます。
+
+`TABLE_CONFIG` には、オプションに書ける値の一覧（`THEMES`・`FONT_SIZES`・`CELL_PADDINGS`・`MENU_ITEMS`・`STATE_FIELDS`・`OPERATORS`・`LOCALES`・`TEXTS`）が入っています。設定の画面を自分で作る時に使えます。
 
 ## メソッド
 
 ```js
 const table = new ExceLikeTable('#table', { data });
-
-table.setData(newRows);                 // データを差し替える
-table.getData();                        // データのコピーを得る
-table.setFilters({ city: ['東京'] });   // 絞り込みで値にチェックを入れるのと同じ
-table.getFilters();
-table.clearFilters();
-table.exportCSV();                      // 絞り込み・並べ替え後の行（全ページ）をダウンロード
-table.exportCSV({ download: false });   // CSV の文字列だけ得る
-table.setLanguage('ja');
-table.applyTheme('ocean');              // classic, modern, professional, ocean, dark, subtle, vibrant, nature
-table.destroy();                        // 表とイベントを取り除く
 ```
 
-`exportCSV()` は画面に見えている列（表示中の列、固定列が先頭）を書き出します。数値・真偽値・日付の列は、表計算で使えるよう元の値で書き出します（`¥3,800,000` ではなく `3800000`）。それ以外の列は `render` で表示しているとおりに書き出します。値の囲み方は RFC 4180 に従います。ダウンロードには UTF-8 の BOM を付けるので、日本語を含む CSV も Excel で文字化けしません。表計算ソフトが数式として実行してしまう値（`=`、`+`、`-`、`@` で始まるもの）は無害化します。`-5` のような普通の数値は数値のまま残します。
+| 名前 | |
+|---|---|
+| `setData(行)` `updateData(行)` | 行を入れ替える。並べ替え・絞り込み・幅は残る |
+| `getData()` | 全部の行の写し |
+| `getFilteredData()` | 絞り込みを通った行の写し（画面の順・全ページ） |
+| `setColumns(列)` | 列を入れ替える |
+| `sort(列, 'asc' \| 'desc')` `sort(null)` | 並べ替える・元の順に戻す |
+| `setFilters(絞り込み)` `getFilters()` `clearFilters()` `clearAllFilters()` | |
+| `setRules(規則)` `getRules()` | |
+| `getState()` `setState(変更)` | 使う人が変えられる全部: `sort` `filters` `widths` `pinned` `hidden` `pageSize` `page` `fontSize` `cellPadding` `wrapText` `locale` `theme` `rules` |
+| `applyTheme(名前)` `setLanguage(言語)` `setFontSize(大きさ)` `setCellPadding(大きさ)` | |
+| `setLoading(true)` | 読み込み中の覆いを出す |
+| `exportCSV({ filename, download, bom })` | 絞り込み・並べ替え後の全ページを `<tableId>.csv` として保存する。返り値は CSV の文字。`download: false` なら文字だけ |
+| `showColumnSettings()` `showConditionalFormatting()` | 設定の画面を、アプリのボタンから開く |
+| `clearSettings()` | 保存した設定を消して、最初の状態に戻す |
+| `saveSettings()` `loadSettings()` | `persistSettings: false` の時だけ使う。できなかった時は `false` で解決する |
+| `ready` | 保存した設定が入ったら解決する Promise。待つのは非同期の `storageAdapter` の時だけ |
+| `destroy()` | 表を片付ける |
 
-## 利用者ができること
+### 絞り込み
 
-- **並べ替え**：見出しの文字か矢印をクリック（昇順 → 降順 → 解除）
-- **絞り込み**：Excel 風の値リスト（検索つき）、数値の範囲、日付は年 → 月 → 日のツリー。複数の列の絞り込みは AND で組み合わさります
-- **⚙️ メニュー**：絞り込みの全解除、列の表示切り替えと固定、条件付き書式、CSV 書き出し、文字サイズ、セルの余白、言語、テーマ
-- **条件付き書式**：「在庫 < 10 なら背景を赤」のようなルールを、セル単位または行単位で。表ごとに保存されます
-- **列幅の変更**：見出しの端をドラッグ
+```js
+table.setFilters({
+  city: ['東京', '大阪', null],                 // この値だけ。null は空白のセル
+  state: { exclude: ['終了'] },                 // これ以外
+  price: { min: 100, max: 500, blanks: true },  // 範囲と、空白のセル
+  joined: { from: '2026-04-01' },               // 日付
+});
+```
 
-`localStorage` が使えない環境（サンドボックス化された iframe、厳しいプライバシー設定など）でも表は普通に動きます。設定を記憶しないだけです。
+複数の列は「かつ」でつながります。大文字と小文字は区別しません（Excel と同じ）。`getFilters()` も同じ形で返します。
 
-## セキュリティ
+### 条件付き書式
 
-セルの値・列の見出し・絞り込みの候補は、すべて文字として描きます。例外は、あなたが書いた `render` 関数が返す文字列と、`renderCellHTML: true` を指定した場合だけです。そこに利用者の入力が入る可能性があるなら、エスケープするか DOM の要素を返してください。詳しくは [SECURITY.md](SECURITY.md) を参照してください。
+```js
+table.setRules([
+  { column: 'stock', operator: 'less', value: 10, format: { backgroundColor: '#ffd6d6', bold: true } },
+  { column: 'state', operator: 'equals', value: '終了', applyTo: 'row', format: { textColor: '#8c8c8c' } },
+]);
+```
 
-## 対応ブラウザ
+条件: `equals`（等しい）`not-equals`（等しくない）`greater`（より大きい）`greater-equal`（以上）`less`（より小さい）`less-equal`（以下）`contains`（含む）`not-contains`（含まない）。`contains` は、画面の文字とデータの両方を見ます。`dataType` に `'text'`・`'number'`・`'date'` を書くと、列の種類とは別の比べ方になります。いくつも当てはまる時は、上にある規則が優先です。色は `#rrggbb` で書きます。文字の色を省くと、背景の上で読める色になります。
 
-Chrome・Edge・Firefox・Safari の最新版。自動テストは Chromium で、パソコン・タブレット・スマートフォンの画面サイズで実行しています。
+### CSV
+
+見えている列を画面の順で、全ページ分書き出します。数と日付はデータのまま（`¥1,234` ではなく `1234`）、ほかは画面のとおりです。Excel で開いて文字化けせず、数式として動いてしまう文字は無害にします。
+
+### 設定の保存
+
+変えたらすぐ、`tableId` の名前で保存されます。保存するのは使う人が変えた項目だけなので、あとからアプリ側の初期値を変えても、触っていない人には新しい初期値が届きます。保存できない環境（プライベートモードなど）でも、表はそのまま使えます。`tableId` を書かない時、別のページの表とは（置き場所の id が同じでも）設定が混ざりません。
+
+サーバーに保存する時は、次の形のオブジェクトを渡します。Promise を返しても構いません。`key` は `excelike-table:<tableId>` です。
+
+```js
+async function request(key, method, settings) {
+  const response = await fetch(`/settings/${encodeURIComponent(key)}`, {
+    method, headers: { 'Content-Type': 'application/json' }, body: settings && JSON.stringify(settings),
+  });
+  if (response.status === 404) return null;   // まだ何も保存していない
+  if (!response.ok) throw new Error(`settings: ${response.status}`);
+  return method === 'GET' ? response.json() : true;
+}
+
+new ExceLikeTable('#table', {
+  tableId: 'people',
+  storageAdapter: {
+    load: (key) => request(key, 'GET'),
+    save: (key, settings) => request(key, 'PUT', settings),
+    remove: (key) => request(key, 'DELETE'),
+  },
+});
+```
+
+サーバーが失敗した時は、`load` も失敗させてください。`null` は「まだ何も保存していない」という意味です。読み込みに失敗すると、表は使えますが、読めなかった設定を上書きしないよう、自動では保存しません（`loadSettings()` で読み直せるか、リセットか保存をはっきり頼まれるまで）。保存は1つずつ順に送り、`load` は2秒まで待ちます。
+
+## 見た目を合わせる
+
+置き場所か、その親に CSS 変数を書きます。配色（`theme`）より優先されます。
+
+```css
+#table {
+  --excelike-accent: #7a3cff;
+  --excelike-header-bg: #f4f0ff;
+  --excelike-radius: 0;
+}
+```
+
+`--excelike-` のあとに: `font` `bg` `text` `muted` `line` `line-width` `hover` `header-bg` `header-text` `accent` `accent-text` `error` `radius` `shadow` `max-height` `color-scheme`（スクロールバーや入力欄の明暗。`light`・`dark`・`light dark`）。
+
+クラスの名前はすべて `excelike` で始まり、表の外の見た目には影響しません。
+
+## 動き
+
+| | |
+|---|---|
+| 見出しを押す | 昇順 → 降順 → 元の順。空白はいつも最後 |
+| 見出しの境目を動かす | その列だけ幅が変わる。ダブルクリックで中身に合わせる。Esc で取り消し |
+| ろうとの印 | 並べ替え・検索・値を選ぶ・範囲。日付と数は、どの書き方でも見つかる（`1/5`・`2026年1月5日`・`1234`）。「現在の絞り込みに追加する」に印を付けると、見つけたものを足せる。OK を押すまで変わらない。Esc・キャンセル・外を押すと元のまま |
+| キーボード | Tab で移動、Enter と Space で押す、矢印でメニューの移動と列の幅の変更 |
+| 並べ替えや絞り込みのあと | 1ページ目のいちばん上から見える |
+| 右から左に書くページ | `dir="rtl"` に従い、固定した列から順に右から並ぶ |
+| 印刷 | いまのページの行を、ボタンなしで紙の幅に合わせて出す |
+
+## うまく出ない時
+
+| 見え方 | 理由 |
+|---|---|
+| 線が無い・印がとても大きい | CSS が無い。`vanillajs-excelike-table/styles` を import するか、`<link>` を足す |
+| `the container must be an element…` | 置き場所の `<div>` より先にスクリプトが動いた |
+| 空の列がある | どの行にも無い項目の名前が、コンソールに出る |
+| コードの初期値を変えても効かない | 前に自分で変えた設定が残っている。メニューの「表示を最初の状態に戻す」か `clearSettings()` |
+| 数や日付の列が、文字として並ぶ | 半分より多くの値が、数や日付として読めない。列に `type` を書く |
+
+そのほかは [Issue](https://github.com/pfkbn172/vanillajs-excelike-table/issues) へどうぞ。
+
+## 安全性
+
+値・見出し・絞り込みの候補は、いつも文字として表示します。HTML として入るのは、自分で書いた `render` が返す文字と、`renderCellHTML` を有効にした時だけです。人が打ち込んだ文字が入るなら、`format` を使うか、要素を返してください。
+
+```js
+render: (value) => Object.assign(document.createElement('strong'), { textContent: value })
+```
+
+詳しくは [SECURITY.md](SECURITY.md)（英語）にあります。
+
+## 動くブラウザ
+
+Chrome・Edge 114 以降、Firefox 125 以降、Safari 17 以降。公開のたびに、Chromium・Firefox・WebKit で、PC・タブレット・スマートフォンの大きさを検査しています。
 
 ## 開発
 
 ```bash
 npm install
-npm run dev          # http://localhost:4317 — examples/
-npm run build        # dist/
-npm run lint
-npm test             # 単体テスト（Jest）
-npm run test:node    # ビルドしたものを Node で import できるか
-npm run test:types   # TypeScript の型定義
-npm run test:e2e     # ブラウザでのテスト（Playwright）
+npx playwright install   # 検査用のブラウザ（最初だけ）
+npm run dev              # 見本 http://localhost:4317
+npm run build            # dist/
+npm test                 # 単体・Node・型・ブラウザの検査
 ```
 
-`npm publish` を実行すると、上のすべてが先に走ります。
+`src/core` は計算だけ（画面を知らない）、`src/ui` は描くだけ、`src/table.js` がつなぎます。
 
 ## ライセンス
 
-MIT
+[MIT](LICENSE) © [株式会社kiseeeen](https://kiseeeen.co.jp/)

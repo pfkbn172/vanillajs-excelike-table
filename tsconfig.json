@@ -1,14 +1,12 @@
 {
-  // Type-checks the published definitions through tests/types/usage.ts (npm run test:types).
-  // The library itself is JavaScript; this file exists so `tsc --noEmit` at the root is meaningful.
+  // Checks the published types the way an application uses them (npm run test:types).
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
-    "target": "ES2020",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "lib": ["ES2020", "DOM"],
-    "skipLibCheck": false
+    "target": "ES2022",
+    "module": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "types": []
   },
-  "files": ["tests/types/usage.ts"]
+  "files": ["tests/types/usage.ts", "tests/types/usage.cts"]
 }

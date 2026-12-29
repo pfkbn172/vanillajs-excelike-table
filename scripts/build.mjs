@@ -11,10 +11,10 @@
  *   excelike-table.browser.js    <script> tag build: sets window.ExceLikeTable / ColumnHelpers / TABLE_CONFIG
  *   excelike-table.bundle.min.js same as browser.js, minified, with the CSS injected
  *   excelike-table.css / .min.css
- *   excelike-table.d.ts
+ *   excelike-table.d.ts / .d.cts
  */
 import { build, transform } from 'esbuild';
-import { readFileSync, writeFileSync, rmSync, mkdirSync, copyFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +24,7 @@ const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 const banner = `/*! ExceLikeTable v${version} | MIT License */`;
 const entry = join(root, 'src/index.js');
-const common = { entryPoints: [entry], bundle: true, target: 'es2019', legalComments: 'none', logLevel: 'warning' };
+const common = { entryPoints: [entry], bundle: true, target: 'es2022', legalComments: 'none', logLevel: 'warning' };
 
 // The browser build exposes the documented globals. It also keeps working when it is
 // require()d, because some bundlers resolve the "browser" file in a CommonJS context.
@@ -37,9 +37,7 @@ const browserFooter = `
   root.TABLE_CONFIG = api.TABLE_CONFIG;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this, __ExceLikeTable);`;
 
-const css = ['src/ExceLikeTable.css', 'src/plugins/conditional-formatting/conditional-formatting.css']
-  .map((f) => readFileSync(join(root, f), 'utf8'))
-  .join('\n');
+const css = readFileSync(join(root, 'src/style.css'), 'utf8');
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
@@ -59,18 +57,22 @@ await build({
   format: 'iife',
   globalName: '__ExceLikeTable',
   outfile: join(dist, 'excelike-table.browser.js'),
-  banner: { js: banner },
-  footer: { js: browserFooter },
+  // One more function around it, so that only the three documented names become global.
+  banner: { js: `${banner}\n(function () {` },
+  footer: { js: `${browserFooter}\n})();` },
 });
 
 const minCss = (await transform(css, { loader: 'css', minify: true })).code;
 writeFileSync(join(dist, 'excelike-table.css'), `${banner}\n${css}`);
 writeFileSync(join(dist, 'excelike-table.min.css'), `${banner}\n${minCss}`);
 
-const browserMin = (await transform(readFileSync(join(dist, 'excelike-table.browser.js'), 'utf8'), { minify: true, legalComments: 'none' })).code;
+const browserMin = (await transform(readFileSync(join(dist, 'excelike-table.browser.js'), 'utf8'), { minify: true, legalComments: 'none', target: 'es2022' })).code;
 const injectCss = `(function(){if(typeof document==='undefined')return;var s=document.createElement('style');s.setAttribute('data-excelike-table','');s.textContent=${JSON.stringify(minCss)};document.head.appendChild(s);})();`;
 writeFileSync(join(dist, 'excelike-table.bundle.min.js'), `${banner}\n${injectCss}\n${browserMin}`);
 
-copyFileSync(join(root, 'types/excelike-table.d.ts'), join(dist, 'excelike-table.d.ts'));
+// require() returns the class itself, so its types are the class with everything else attached.
+const types = readFileSync(join(root, 'types/excelike-table.d.ts'), 'utf8');
+writeFileSync(join(dist, 'excelike-table.d.ts'), types);
+writeFileSync(join(dist, 'excelike-table.d.cts'), types.replace(/^export (\{[^}]*\});/m, 'declare namespace ExceLikeTable {\n  export $1;\n}\nexport = ExceLikeTable;'));
 
 console.log(`ExceLikeTable v${version} built → dist/`);

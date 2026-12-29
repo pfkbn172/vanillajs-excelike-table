@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
+Rewritten from the design up. See [UPGRADING.md](UPGRADING.md); most applications only change the version.
+
+### Changed
+
+- **Column widths work like in Excel.** Dragging an edge changes only that column; the others keep their width and move along. Double-click fits a column to its content, Esc cancels.
+- **The filter window works like the one in Excel.** Sort buttons at the top, the list of values first for every column, a range on its own tab, and a count of the rows that will be left. Nothing changes until OK; Esc, Cancel and a click outside leave everything as it was.
+- **Every class and CSS variable starts with `excelike`**, and nothing outside the table is styled.
+- The type of a column is what most of its values are, ignoring blanks. Codes such as `007` stay text. Numbers are aligned to the right.
+- A range of numbers or dates leaves out blank cells unless asked for.
+- Settings are saved at every change, and only what a person changed. A new default of the application reaches everyone who never touched that setting.
+- Options that cannot work throw a `TypeError` that explains the mistake; names that do not exist are pointed out in the console.
+- Upper and lower case are the same value in a filter, and values that look the same are one choice, as in Excel.
+- Without a `tableId`, settings are kept per page.
+- `TABLE_CONFIG` lists the values the options accept.
+- Needs Chrome or Edge 114, Firefox 125, Safari 17 or later.
+
+### Added
+
+- `menu`: no settings menu, or only the items you list. `sortable`, `filterable`, `resizable` for the whole table; `resizable` and `hideable` per column.
+- `onChange`, `getState()` and `setState()` for everything a person can change; `sort()`, `getRules()`, `setRules()`, `getFilteredData()`, `setColumns()`, `setLoading()`, `ready`.
+- Start values: `sort`, `filters`, `rules`, `theme`, `fontSize`, `cellPadding`, `wrapText`.
+- Filters by range and by exclusion in `setFilters()`: `{ min, max }`, `{ from, to }`, `{ exclude }`.
+- `maxHeight` with a header that stays, `fillWidth`, `wrapText`, `pagination.pageSizes`.
+- Columns: `type`, `align`, `format`, `csvValue`, `grow`. `ColumnHelpers.actions()` accepts `onClick`.
+- `persistSettings` may list what to remember; a `storageAdapter` may answer with promises or at once.
+- Other languages through `i18nMessages`; `TABLE_CONFIG.TEXTS` lists every text. Limits are typed with the decimal sign of the language.
+- Search in the filter window finds dates and numbers however they are written, and can add to the current filter.
+- Right-to-left pages.
+- First and last page buttons, keyboard control of everything, WCAG 2.2 AA in every theme, printing.
+- Types for `require()`.
+
+### Fixed
+
+- A column whose first cell was blank was treated as numbers.
+- Pressing OK in a date filter without a change removed the rows without a date.
+- The mark of an active filter was wrong after new data arrived.
+- Hidden and pinned columns were lost unless another setting was changed.
+- The filter window opened away from its header without pagination, inside dialogs and while scrolling.
+- Two tables on one page, tables in a form, in Shadow DOM and in a hidden tab.
+- Settings kept on a server: slow, failing or reordered answers no longer lose what a person changed.
+- Sorting 100,000 rows takes about 0.1 s.
+- Many smaller differences between what the table did and what it should do, found by the new tests.
+
+### Tests
+
+- About 2,000 browser tests that check results against an independent calculation and measure the display in 272 combinations of settings, in Chromium, Firefox and WebKit. Unit tests cover all of `src/core`.
+
+## 2.4.1 (not published on its own: part of 3.0.0)
+
+### Fixed
+
+- `pagination: false` showed only the first 10 rows, with no way to reach the rest.
+- The table works under a strict Content-Security-Policy (`style-src 'self'`): the markup no longer carries `style` attributes and no `<style>` element is injected. Before, the ⚙️ menu stayed open and the dialogs and `ColumnHelpers.status()` colours were unstyled.
+- The stylesheet no longer loads Bootstrap Icons from a CDN. Nothing in the library used it since v2.4.0.
+
 ## [2.4.0] - 2026-10-26
 
 ### Security

@@ -1,0 +1,521 @@
+/*
+ * Every class starts with "excelike-" (states with "is-", always together with one of them), so the
+ * styles neither touch the page nor get mixed up with its own. Colours and sizes are variables:
+ * set them on .excelike, or on any element around it, to match an application.
+ */
+
+.excelike {
+  --_header-bg: var(--excelike-header-bg, #fafafa);
+  --_header-text: var(--excelike-header-text, #262626);
+  --_bg: var(--excelike-bg, #ffffff);
+  --_text: var(--excelike-text, #262626);
+  --_muted: var(--excelike-muted, #5f6368);
+  --_hover: var(--excelike-hover, #f5f5f5);
+  --_line: var(--excelike-line, #d9d9d9);
+  --_line-width: var(--excelike-line-width, 1px);
+  --_accent: var(--excelike-accent, #1668dc);
+  --_accent-text: var(--excelike-accent-text, #ffffff);
+  --_error: var(--excelike-error, #b3261e);
+  --_radius: var(--excelike-radius, 6px);
+  --_shadow: var(--excelike-shadow, 0 6px 24px rgb(0 0 0 / 18%));
+  --_font-size: 14px;
+  --_pad-y: 8px;
+  --_pad-x: 6px;
+  --_scheme: var(--excelike-color-scheme, light);
+  --_handle: 8px;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  font-family: var(--excelike-font, inherit);
+  font-size: var(--_font-size);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+}
+
+/* ---- settings ---- */
+
+.excelike[data-font-size="smallest"] { --_font-size: 10px; }
+.excelike[data-font-size="small"] { --_font-size: 12px; }
+.excelike[data-font-size="large"] { --_font-size: 18px; }
+.excelike[data-font-size="largest"] { --_font-size: 22px; }
+
+.excelike[data-cell-padding="narrow"] { --_pad-y: 2px; --_pad-x: 2px; }
+.excelike[data-cell-padding="wide"] { --_pad-y: 12px; --_pad-x: 8px; }
+
+.excelike[data-theme="modern"] {
+  --_header-bg: var(--excelike-header-bg, #ffffff);
+  --_hover: var(--excelike-hover, #f0f7ff);
+  --_line: var(--excelike-line, #e8e8e8);
+}
+
+.excelike[data-theme="professional"] {
+  --_header-bg: var(--excelike-header-bg, #2c3e50);
+  --_header-text: var(--excelike-header-text, #ffffff);
+  --_hover: var(--excelike-hover, #ecf0f1);
+  --_line: var(--excelike-line, #bdc3c7);
+  --_accent: var(--excelike-accent, #2c3e50);
+}
+
+.excelike[data-theme="ocean"] {
+  --_header-bg: var(--excelike-header-bg, #0958d9);
+  --_header-text: var(--excelike-header-text, #ffffff);
+  --_hover: var(--excelike-hover, #e6f7ff);
+  --_line: var(--excelike-line, #91d5ff);
+  --_accent: var(--excelike-accent, #0958d9);
+}
+
+.excelike[data-theme="dark"] {
+  --_header-bg: var(--excelike-header-bg, #1f1f1f);
+  --_header-text: var(--excelike-header-text, #e0e0e0);
+  --_bg: var(--excelike-bg, #2d2d2d);
+  --_text: var(--excelike-text, #e0e0e0);
+  --_muted: var(--excelike-muted, #b0b0b0);
+  --_hover: var(--excelike-hover, #3a3a3a);
+  --_line: var(--excelike-line, #404040);
+  --_accent: var(--excelike-accent, #8ab4f8);
+  --_accent-text: var(--excelike-accent-text, #1f1f1f);
+  --_error: var(--excelike-error, #f2b8b5);
+  --_shadow: var(--excelike-shadow, 0 6px 24px rgb(0 0 0 / 60%));
+  --_scheme: var(--excelike-color-scheme, dark);
+}
+
+.excelike[data-theme="subtle"] {
+  --_header-bg: var(--excelike-header-bg, #e0f7fa);
+  --_header-text: var(--excelike-header-text, #004d56);
+  --_hover: var(--excelike-hover, #f1f3f5);
+  --_line: var(--excelike-line, #dee2e6);
+  --_accent: var(--excelike-accent, #00696f);
+}
+
+.excelike[data-theme="vibrant"] {
+  --_header-bg: var(--excelike-header-bg, #c2410c);
+  --_header-text: var(--excelike-header-text, #ffffff);
+  --_bg: var(--excelike-bg, #fffef0);
+  --_hover: var(--excelike-hover, #fff9e6);
+  --_line: var(--excelike-line, #ffd699);
+  --_line-width: var(--excelike-line-width, 2px);
+  --_accent: var(--excelike-accent, #c2410c);
+}
+
+.excelike[data-theme="nature"] {
+  --_header-bg: var(--excelike-header-bg, #2f7a0f);
+  --_header-text: var(--excelike-header-text, #ffffff);
+  --_hover: var(--excelike-hover, #f6ffed);
+  --_line: var(--excelike-line, #b7eb8f);
+  --_accent: var(--excelike-accent, #2f7a0f);
+}
+
+/* ---- own elements start from zero, whatever the page says about buttons, inputs and tables ---- */
+
+.excelike [class^="excelike-"] { box-sizing: border-box; }
+
+.excelike [hidden][class^="excelike-"] { display: none; }
+
+.excelike :is(.excelike-btn, .excelike-icon-btn, .excelike-item, .excelike-sort, .excelike-tab, .excelike-expand) {
+  display: inline-flex;
+  position: static;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  touch-action: manipulation;
+}
+
+.excelike :is(.excelike-btn, .excelike-icon-btn, .excelike-item, .excelike-tab):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.excelike .excelike-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--_muted);
+  border-radius: 4px;
+  background: var(--_bg);
+  box-shadow: none;
+  color: var(--_text);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.excelike :is(input[type="checkbox"], input[type="color"]) {
+  position: static;
+  flex: none;
+  margin: 0;
+  opacity: 1;
+}
+
+.excelike input[type="checkbox"] {
+  width: 1.15em;
+  height: 1.15em;
+  min-height: 0;
+  accent-color: var(--_accent);
+  appearance: auto;
+}
+
+.excelike :is(p, h2)[class^="excelike-"] { margin: 0; font-family: inherit; }
+
+.excelike :is(button, input, select, .excelike-scroll, .excelike-resize):focus-visible {
+  outline: 2px solid var(--_accent);
+  outline-offset: 1px;
+}
+
+.excelike .excelike-icon {
+  display: block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.excelike .excelike-icon.is-solid { fill: currentcolor; }
+
+/* What has a background of its own has a text colour too; the rest (menu button, page numbers) follows the page. */
+.excelike :is(.excelike-scroll, .excelike-loading, .excelike-popup, .excelike-dialog, .excelike-input) { color: var(--_text); color-scheme: var(--_scheme); }
+
+/* ---- buttons ---- */
+
+.excelike .excelike-btn {
+  padding: 5px 14px;
+  border: 1px solid var(--_line);
+  background: var(--_bg);
+  color: var(--_text);
+}
+
+.excelike .excelike-btn.is-small { padding: 2px 8px; }
+.excelike .excelike-btn.is-primary { border-color: var(--_accent); background: var(--_accent); color: var(--_accent-text); }
+.excelike .excelike-btn.is-link { padding: 5px 0; border-color: transparent; background: none; color: var(--_accent); }
+.excelike .excelike-icon-btn { min-width: 24px; min-height: 24px; padding: 5px; }
+.excelike :is(.excelike-bar, .excelike-foot) :is(button, select):focus-visible { outline-color: currentcolor; }
+
+@media (hover: hover) {
+  .excelike :is(.excelike-btn, .excelike-icon-btn, .excelike-item, .excelike-tab):not(.is-primary, .is-link):hover:enabled { background: var(--_hover); }
+  .excelike .excelike-btn.is-primary:hover:enabled { filter: brightness(1.1); }
+  .excelike .excelike-btn.is-link:hover:enabled { text-decoration: underline; }
+}
+
+/* ---- the table ---- */
+
+.excelike .excelike-bar { display: flex; flex: none; justify-content: flex-end; padding: 0 0 4px; }
+
+.excelike .excelike-grid { display: flex; position: relative; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+
+.excelike .excelike-scroll {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: var(--excelike-max-height, none);
+  overflow: auto;
+  border: 0 solid var(--_line);
+  background: var(--_bg);
+  overscroll-behavior-x: contain;
+}
+
+.excelike.is-bordered .excelike-scroll { border-width: var(--_line-width); border-radius: var(--_radius); }
+
+.excelike .excelike-table {
+  display: table;
+  width: var(--_table-width);
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-spacing: 0;
+  border-collapse: separate;
+  background: none;
+  color: inherit;
+  font: inherit;
+  table-layout: fixed;
+}
+
+.excelike .excelike-table > colgroup > col { width: var(--_col-width); }
+.excelike .excelike-table > :is(thead, tbody) > tr { background: none; }
+
+.excelike .excelike-table > :is(thead, tbody) > tr > :is(th, td) {
+  box-sizing: border-box;
+  height: auto;
+  overflow: hidden;
+  padding: var(--_pad-y) var(--_pad-x);
+  border: 0 solid var(--_line);
+  border-bottom-width: var(--_line-width);
+  background: var(--_bg);
+  color: var(--_text);
+  font-size: inherit;
+  font-weight: normal;
+  line-height: 1.5;
+  text-align: start;
+  text-overflow: ellipsis;
+  text-transform: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.excelike.is-bordered .excelike-table > :is(thead, tbody) > tr > :is(th, td) { border-inline-end-width: var(--_line-width); }
+.excelike:is([data-theme="modern"], [data-theme="subtle"]) .excelike-table > :is(thead, tbody) > tr > :is(th, td) { border-inline-end-width: 0; }
+
+.excelike.is-bordered .excelike-table.is-full > :is(thead, tbody) > tr > :last-child { border-inline-end-width: 0; }
+.excelike.is-bordered .excelike-table > tbody > tr:last-child > td { border-bottom-width: 0; }
+
+.excelike .excelike-table > tbody > tr > td.is-right { text-align: end; font-variant-numeric: tabular-nums; }
+.excelike .excelike-table > tbody > tr > td.is-center { text-align: center; }
+
+.excelike.is-wrapped .excelike-table > tbody > tr > td { white-space: pre-line; overflow-wrap: anywhere; }
+
+.excelike .excelike-table > thead > tr > th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  overflow: visible;
+  padding-inline-end: var(--_handle);
+  background: var(--_header-bg);
+  color: var(--_header-text);
+  font-weight: 600;
+}
+
+.excelike .excelike-table > tbody > tr > td.is-pinned { position: sticky; z-index: 1; }
+.excelike .excelike-table > thead > tr > th.is-pinned { z-index: 3; }
+.excelike.is-bordered .excelike-table > :is(thead, tbody) > tr > .is-pinned { border-inline-end-width: max(var(--_line-width), 2px); }
+
+@media (hover: hover) {
+  .excelike .excelike-table > tbody > tr:hover > td { background: var(--_hover); }
+}
+
+/* In a narrow column the funnel moves below the title, so that the title can still be read. */
+.excelike .excelike-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 2px; min-width: 0; }
+
+.excelike .excelike-sort { flex: 1 1 2.4em; flex-wrap: wrap; min-height: 24px; justify-content: flex-start; overflow: hidden; }
+.excelike [aria-sort] .excelike-sort { flex-basis: 4em; }
+.excelike .excelike-sort.is-static { cursor: default; }
+.excelike .is-right > .excelike-head > .excelike-sort > .excelike-title { text-align: end; }
+.excelike .is-center > .excelike-head > .excelike-sort > .excelike-title { text-align: center; }
+.excelike .excelike-title { flex: 1 1 2.1em; overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+
+.excelike .excelike-head :is(button):focus-visible { outline-color: currentcolor; outline-offset: -2px; }
+
+.excelike .excelike-filter { padding: 3px; opacity: 0.6; }
+.excelike .excelike-filter:is(.is-active, :hover, :focus-visible, [aria-expanded="true"]) { opacity: 1; }
+
+@media (hover: hover) {
+  .excelike .excelike-head .excelike-filter:hover:enabled { background: color-mix(in srgb, currentcolor 15%, transparent); }
+}
+
+.excelike .excelike-resize {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: var(--_handle);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.excelike .excelike-resize:is(:hover, .is-dragging) { border-inline-end: 3px solid var(--_accent); }
+
+@media (pointer: coarse) {
+  .excelike { --_handle: 16px; }
+  .excelike .excelike-filter { padding: 6px; }
+}
+
+.excelike .excelike-table.is-measuring { width: max-content; table-layout: auto; }
+.excelike .is-measuring :is(.excelike-sort, .excelike-title) { flex: none; }
+
+.excelike .excelike-empty { position: sticky; inset-inline: 0; padding: 24px 12px; color: var(--_muted); text-align: center; }
+
+.excelike .excelike-loading {
+  display: grid;
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  place-items: center;
+  min-height: 3em;
+  background: color-mix(in srgb, var(--_bg) 75%, transparent);
+}
+
+.excelike .excelike-grid:has(> .excelike-loading:not([hidden])) { min-height: 6em; }
+
+.excelike .excelike-status { display: inline-block; max-width: 100%; overflow: hidden; padding: 0 8px; border-radius: 1em; text-overflow: ellipsis; vertical-align: bottom; }
+.excelike .excelike-actions { display: inline-flex; gap: 4px; }
+
+/* ---- below the table ---- */
+
+.excelike .excelike-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0 0; }
+.excelike .excelike-info { margin-inline-end: auto; }
+.excelike .excelike-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.excelike:dir(rtl) .excelike-pages .excelike-icon,
+.excelike:dir(rtl) :is(.excelike-item, .excelike-expand)[aria-expanded="false"] > .excelike-icon { transform: scaleX(-1); }
+.excelike .excelike-page { padding: 0 6px; white-space: nowrap; }
+.excelike .excelike-page-size { width: auto; }
+
+/* ---- small windows ---- */
+
+.excelike .excelike-popup {
+  display: flex;
+  position: fixed;
+  z-index: 2147483000;
+  inset: auto;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  height: auto;
+  margin: 0;
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  outline: none;
+  background: var(--_bg);
+  box-shadow: var(--_shadow);
+  color: var(--_text);
+  font-weight: normal;
+  text-align: start;
+  overscroll-behavior: contain;
+}
+
+.excelike .excelike-item { display: flex; justify-content: flex-start; gap: 8px; width: 100%; padding: 7px 12px; border-radius: 0; }
+.excelike .excelike-item:focus-visible { outline-offset: -2px; }
+.excelike .excelike-item-label { flex: 1; }
+.excelike .excelike-item-current { color: var(--_muted); }
+
+.excelike .excelike-menu { min-width: 15em; padding: 4px 0; }
+.excelike .excelike-menu .excelike-item[aria-haspopup] > .excelike-icon { transition: transform 0.15s; }
+.excelike .excelike-menu .excelike-item[aria-expanded="true"] > .excelike-icon { transform: rotate(90deg); }
+.excelike .excelike-choices { padding-inline-start: 14px; }
+
+.excelike .excelike-filter-popup { width: 21em; min-width: 240px; }
+.excelike .excelike-popup-head { display: flex; flex: none; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 12px 6px; }
+.excelike .excelike-popup-title { overflow: hidden; min-width: 2em; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.excelike .excelike-popup-head > .excelike-hint { flex: none; }
+.excelike .excelike-popup-main { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: auto; }
+.excelike .excelike-popup-sort { display: flex; flex: none; flex-wrap: wrap; border-bottom: 1px solid var(--_line); }
+.excelike .excelike-popup-sort > .excelike-item { flex: 1 0 auto; width: auto; }
+.excelike .excelike-popup-sort .excelike-item[aria-pressed="true"] { background: var(--_hover); font-weight: 600; }
+
+.excelike .excelike-tabs { display: flex; flex: none; margin: 8px 12px 0; border-bottom: 1px solid var(--_line); }
+.excelike .excelike-tab { flex: 1; padding: 5px; border-bottom: 2px solid transparent; border-radius: 0; color: var(--_muted); }
+.excelike .excelike-tab[aria-selected="true"] { border-bottom-color: var(--_accent); color: var(--_text); font-weight: 600; }
+
+.excelike .excelike-popup-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 10px 12px; }
+.excelike .excelike-values { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 0; }
+.excelike .excelike-values > .excelike-input { flex: none; }
+.excelike .excelike-values > .excelike-check { flex: none; padding: 0 9px; }
+.excelike .excelike-levels { display: flex; flex: none; gap: 6px; }
+.excelike .excelike-list { flex: 1 1 auto; height: 15em; min-height: 6em; max-height: 40vh; overflow: auto; border: 1px solid var(--_line); border-radius: 4px; overscroll-behavior: contain; }
+
+.excelike .excelike-option { display: flex; flex: none; align-items: center; min-height: 2em; padding: 0 8px; }
+.excelike .excelike-option.is-all { gap: 6px; padding: 0 9px; }
+.excelike .excelike-option[data-level="month"] { padding-inline-start: 1.8em; }
+.excelike .excelike-option[data-level="day"] { padding-inline-start: 4.6em; }
+.excelike .excelike-option-label { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+.excelike .excelike-option-text { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.excelike .excelike-option-count { flex: none; color: var(--_muted); }
+.excelike .excelike-expand { width: 24px; height: 2em; margin-inline-end: 5px; }
+.excelike .excelike-expand[aria-expanded="true"] > .excelike-icon { transform: rotate(90deg); }
+
+.excelike .excelike-range { display: flex; flex-direction: column; gap: 10px; }
+.excelike .excelike-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.excelike .excelike-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; }
+.excelike .excelike-hint { color: var(--_muted); }
+.excelike .excelike-error { color: var(--_error); }
+.excelike .excelike-error:empty { display: none; }
+.excelike .excelike-check { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font-weight: normal; }
+.excelike .excelike-input[aria-invalid="true"] { border-color: var(--_error); }
+
+.excelike .excelike-slider { position: relative; height: 24px; }
+.excelike .excelike-slider::before { position: absolute; top: 10px; right: 0; left: 0; height: 4px; border-radius: 2px; background: var(--_line); content: ""; }
+.excelike .excelike-slider > input { position: absolute; inset: 0; width: 100%; height: 24px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; appearance: none; }
+.excelike .excelike-slider > input::-webkit-slider-runnable-track { height: 24px; border: 0; background: none; }
+.excelike .excelike-slider > input::-moz-range-track { height: 24px; border: 0; background: none; }
+.excelike .excelike-slider > input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: 3px; border: 2px solid var(--_bg); border-radius: 50%; background: var(--_accent); box-shadow: none; cursor: pointer; pointer-events: auto; appearance: none; }
+.excelike .excelike-slider > input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--_bg); border-radius: 50%; background: var(--_accent); cursor: pointer; pointer-events: auto; }
+
+.excelike .excelike-popup-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; padding: 8px 12px; border-top: 1px solid var(--_line); }
+.excelike .excelike-popup-foot > .is-link { margin-inline-end: auto; }
+
+/* ---- dialogs ---- */
+
+.excelike .excelike-dialog {
+  width: min(34em, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  background: var(--_bg);
+  box-shadow: var(--_shadow);
+  color: var(--_text);
+}
+
+.excelike .excelike-dialog::backdrop { background: rgb(0 0 0 / 40%); }
+.excelike .excelike-dialog-panel { display: flex; flex-direction: column; max-height: calc(100dvh - 26px); }
+.excelike .excelike-dialog-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--_line); }
+.excelike .excelike-dialog-title { min-width: 0; padding: 0; color: inherit; font-size: 1.15em; font-weight: 600; line-height: 1.4; }
+.excelike .excelike-dialog-body { display: flex; flex: 1 1 auto; flex-direction: column; align-items: stretch; gap: 12px; min-height: 0; overflow: auto; padding: 14px 18px; }
+.excelike .excelike-dialog-body > .excelike-btn { align-self: flex-start; }
+.excelike .excelike-dialog-foot { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--_line); }
+
+.excelike .excelike-column { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--_line); }
+.excelike .excelike-column > .excelike-check:first-child { flex: 1; overflow-wrap: anywhere; }
+.excelike .excelike-column > .excelike-check:last-child { flex: none; }
+
+.excelike .excelike-rules { display: flex; flex-direction: column; gap: 8px; }
+.excelike .excelike-rule { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px; border: 1px solid var(--_line); border-radius: 4px; }
+.excelike .excelike-rule-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.excelike .excelike-swatch { padding: 2px 8px; border-radius: 3px; overflow-wrap: anywhere; }
+.excelike .excelike-format { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.excelike .excelike-color { display: flex; align-items: center; gap: 8px; }
+.excelike .excelike-color > input { width: 40px; height: 28px; min-height: 0; padding: 2px; border: 1px solid var(--_muted); border-radius: 4px; background: var(--_bg); cursor: pointer; }
+.excelike .excelike-preview { display: flex; align-items: center; gap: 12px; color: var(--_muted); }
+.excelike .excelike-preview > .excelike-swatch { border: 1px solid var(--_line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .excelike .excelike-icon { transition: none; }
+}
+
+/* On paper: the rows of this page without the scroll box and the buttons, as wide as the sheet; colours of the rules kept. */
+@media print {
+  .excelike :is(.excelike-bar, .excelike-page-size, .excelike-pages, .excelike-filter, .excelike-resize, .excelike-popup) { display: none; }
+  .excelike .excelike-scroll { max-height: none; overflow: visible; }
+  .excelike .excelike-table { width: 100%; table-layout: auto; print-color-adjust: exact; }
+  .excelike .excelike-table > colgroup > col { width: auto; }
+  .excelike .excelike-table > :is(thead, tbody) > tr > :is(th, td, td.is-pinned) { position: static; white-space: normal; overflow-wrap: anywhere; }
+}
