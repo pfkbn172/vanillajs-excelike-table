@@ -67,7 +67,7 @@
               <span class="cf-stats-text">${this.i18n.t('cf.rulesCount', {count: '<span id="cf-stats-total">0</span>'})}</span>
             </div>
           </div>
-          <div class="cf-rules-list" id="cf-rules-list" style="background-color: white;">
+          <div class="cf-rules-list" id="cf-rules-list">
             <!-- ルール一覧がここに動的生成される -->
           </div>
         </div>
@@ -157,7 +157,7 @@
               </div>
             </div>
             <div class="cf-rule-preview">
-              <div class="cf-preview-cell" style="${this.getPreviewStyle(rule.format)}">${this.i18n.t('cf.sample')}</div>
+              <div class="cf-preview-cell">${this.i18n.t('cf.sample')}</div>
             </div>
             <div class="cf-rule-actions">
               <button class="cf-btn-icon cf-edit-btn" title="Edit" data-action="edit" data-rule-id="${rule.id}">✏️</button>
@@ -168,6 +168,8 @@
           </div>
         </div>
       `).join('');
+      // style 属性ではなく CSSOM で当てる（厳しい CSP では style 属性が無視される）
+      listContainer.querySelectorAll('.cf-preview-cell').forEach((cell, i) => { cell.style.cssText = this.getPreviewStyle(rules[i].format); });
       
       // ルール項目のイベントリスナーを設定
       this.attachRuleItemEvents(listContainer);
@@ -229,6 +231,10 @@
       const defaults = this._getDialogDefaults(rule);
       
       modal.innerHTML = this._generateDialogHTML(defaults, isEdit);
+      // 未入力の欄は薄い字にする（style 属性は厳しい CSP で無視されるため CSSOM で当てる）
+      for (const [id, value] of [['cf-bg-color-text', defaults.backgroundColor], ['cf-text-color-text', defaults.color]]) {
+        modal.querySelector(`#${id}`).style.color = value ? COLORS.TEXT_PRIMARY : COLORS.TEXT_DISABLED;
+      }
       
       // イベントリスナーを設定
       this.attachRuleDialogEvents(modal);
@@ -361,14 +367,14 @@
           <label class="cf-form-label">${this.i18n.t('cf.backgroundColor')}:</label>
           <div class="cf-color-input-group">
             <input type="color" class="cf-color-input" id="cf-bg-color" value="${defaults.backgroundColor || COLORS.DEFAULT_BACKGROUND_COLOR}">
-            <input type="text" class="cf-form-input cf-color-text" id="cf-bg-color-text" value="${defaults.backgroundColor || ''}" placeholder="${COLORS.DEFAULT_BACKGROUND_COLOR}" style="color: ${defaults.backgroundColor ? COLORS.TEXT_PRIMARY : COLORS.TEXT_DISABLED}">
+            <input type="text" class="cf-form-input cf-color-text" id="cf-bg-color-text" value="${defaults.backgroundColor || ''}" placeholder="${COLORS.DEFAULT_BACKGROUND_COLOR}">
           </div>
         </div>
         <div class="cf-form-row">
           <label class="cf-form-label">${this.i18n.t('cf.textColor')}:</label>
           <div class="cf-color-input-group">
             <input type="color" class="cf-color-input" id="cf-text-color" value="${defaults.color || COLORS.DEFAULT_TEXT_COLOR}">
-            <input type="text" class="cf-form-input cf-color-text" id="cf-text-color-text" value="${defaults.color || COLORS.DEFAULT_TEXT_COLOR}" placeholder="${COLORS.DEFAULT_TEXT_COLOR}" style="color: ${defaults.color ? COLORS.TEXT_PRIMARY : COLORS.TEXT_DISABLED}">
+            <input type="text" class="cf-form-input cf-color-text" id="cf-text-color-text" value="${defaults.color || COLORS.DEFAULT_TEXT_COLOR}" placeholder="${COLORS.DEFAULT_TEXT_COLOR}">
           </div>
         </div>
         <div class="cf-form-row">

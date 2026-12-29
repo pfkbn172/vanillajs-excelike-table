@@ -136,7 +136,7 @@ const ColumnHelpers = {
       render: (value) => {
         const color = statusColors[value];
         if (!color) return escapeHTML(value);
-        return `<span class="status-badge" style="color: ${escapeHTML(color)}; font-weight: 500;">${escapeHTML(value)}</span>`;
+        return `<span class="status-badge" data-status-color="${escapeHTML(color)}">${escapeHTML(value)}</span>`;
       },
       ...options
     };
@@ -1586,11 +1586,13 @@ class ExceLikeTable {
     this.menuContainer.innerHTML = `
       <div class="table-menu-wrapper">
         <button class="table-menu-btn" data-menu-toggle>⚙️</button>
-        <div class="table-menu-dropdown" style="display: none;">
+        <div class="table-menu-dropdown">
           ${menuItems.join('')}
         </div>
       </div>
     `;
+    // Set through the CSSOM: a style attribute in the markup is ignored under a strict CSP
+    this.menuContainer.querySelector('.table-menu-dropdown').style.display = 'none';
   }
 
   renderHeader() {
@@ -1738,6 +1740,8 @@ class ExceLikeTable {
         } else if (typeof content === 'string' && (column.render || this.options.renderCellHTML)) {
           // A render function returns HTML; without one, renderCellHTML opts in to HTML
           td.innerHTML = content;
+          // ColumnHelpers.status(): applied through the CSSOM so that it also works under a strict CSP
+          td.querySelectorAll('.status-badge[data-status-color]').forEach((el) => { el.style.color = el.dataset.statusColor; });
         } else {
           td.textContent = String(content);
         }
@@ -1807,6 +1811,7 @@ class ExceLikeTable {
   }
 
   getPaginatedData() {
+    if (this.options.pagination === false) return this.state.filteredData;
     const start = (this.state.currentPage - 1) * this.state.pageSize;
     const end = start + this.state.pageSize;
     return this.state.filteredData.slice(start, end);
@@ -2510,9 +2515,7 @@ class ExceLikeTable {
   }
 
   getCurrentPageData() {
-    const start = (this.state.currentPage - 1) * this.state.pageSize;
-    const end = start + this.state.pageSize;
-    return this.state.filteredData.slice(start, end);
+    return this.getPaginatedData();
   }
 
   /**
@@ -5508,37 +5511,23 @@ class ExceLikeTable {
     `;
 
     modalContent.innerHTML = `
-      <h3 style="margin: 0 0 16px 0; color: #333;">${this.i18n.t('settings.clearStorageTitle')}</h3>
-      <p style="margin: 0 0 20px 0; line-height: 1.5; color: #666;">
+      <h3 class="clear-storage-title">${this.i18n.t('settings.clearStorageTitle')}</h3>
+      <p class="clear-storage-message">
         ${this.i18n.t('settings.clearStorageMessage')}
       </p>
-      <div style="margin: 0 0 20px 0;">
-        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-          <input type="radio" name="clear-scope" value="this" checked style="cursor: pointer;">
-          <span style="color: #333;">${this.i18n.t('settings.clearScopeThis')}</span>
+      <div class="clear-storage-scopes">
+        <label class="clear-storage-scope">
+          <input type="radio" name="clear-scope" value="this" checked>
+          <span>${this.i18n.t('settings.clearScopeThis')}</span>
         </label>
-        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px;">
-          <input type="radio" name="clear-scope" value="all" style="cursor: pointer;">
-          <span style="color: #333;">${this.i18n.t('settings.clearScopeAll')}</span>
+        <label class="clear-storage-scope">
+          <input type="radio" name="clear-scope" value="all">
+          <span>${this.i18n.t('settings.clearScopeAll')}</span>
         </label>
       </div>
-      <div style="display: flex; gap: 12px; justify-content: flex-end;">
-        <button class="modal-cancel-btn" style="
-          padding: 8px 16px;
-          border: 1px solid #ddd;
-          background: white;
-          color: #333;
-          border-radius: 4px;
-          cursor: pointer;
-        ">${this.i18n.t('settings.clearStorageCancel')}</button>
-        <button class="modal-confirm-btn" style="
-          padding: 8px 16px;
-          border: none;
-          background: #ff4d4f;
-          color: white;
-          border-radius: 4px;
-          cursor: pointer;
-        ">${this.i18n.t('settings.clearStorageConfirm')}</button>
+      <div class="clear-storage-actions">
+        <button class="modal-cancel-btn">${this.i18n.t('settings.clearStorageCancel')}</button>
+        <button class="modal-confirm-btn">${this.i18n.t('settings.clearStorageConfirm')}</button>
       </div>
     `;
 
@@ -5767,37 +5756,20 @@ class ExceLikeTable {
       color: white;
       font-size: 14px;
       z-index: 10001;
-      animation: slideIn 0.3s ease-out;
+      animation: excelike-slide-in 0.3s ease-out;
       background: ${type === 'success' ? '#52c41a' : type === 'error' ? '#ff4d4f' : '#1890ff'};
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     `;
-    
-    // Add animation styles
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes slideIn {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-      }
-      @keyframes slideOut {
-        from { transform: translateX(0); opacity: 1; }
-        to { transform: translateX(100%); opacity: 0; }
-      }
-    `;
-    document.head.appendChild(style);
     
     messageDiv.textContent = message;
     document.body.appendChild(messageDiv);
     
     // Auto remove after 3 seconds
     setTimeout(() => {
-      messageDiv.style.animation = 'slideOut 0.3s ease-out';
+      messageDiv.style.animation = 'excelike-slide-out 0.3s ease-out';
       setTimeout(() => {
         if (messageDiv.parentNode) {
           document.body.removeChild(messageDiv);
-        }
-        if (style.parentNode) {
-          document.head.removeChild(style);
         }
       }, 300);
     }, 3000);

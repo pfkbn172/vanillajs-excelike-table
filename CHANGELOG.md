@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-28
+
+### Fixed
+
+- `pagination: false` showed only the first 10 rows, with no way to reach the rest.
+- The table works under a strict Content-Security-Policy (`style-src 'self'`): the markup no longer carries `style` attributes and no `<style>` element is injected. Before, the ⚙️ menu stayed open and the dialogs and `ColumnHelpers.status()` colours were unstyled.
+- The stylesheet no longer loads Bootstrap Icons from a CDN. Nothing in the library used it since v2.4.0.
+
 ## [2.4.0] - 2026-10-26
 
 ### Security

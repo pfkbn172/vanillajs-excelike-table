@@ -1,7 +1,6 @@
 /* ExceLike Table - VanillaJS Version Styles */
 
 /* Bootstrap Icons */
-@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css');
 
 /* =====================================================
    CSS Variables - Shadow System & Theme Configuration
@@ -2052,4 +2051,69 @@
 .excelike-table .header-content:has(.sort-indicator) .header-title {
   cursor: pointer;
   user-select: none;
+}
+
+/* ColumnHelpers.status(): the colour itself is set per value in renderBody() */
+.status-badge {
+  font-weight: 500;
+}
+
+/* "Clear saved settings" dialog (scoped to .modal-content so other dialogs keep their own look) */
+.modal-content .clear-storage-title {
+  margin: 0 0 16px;
+  color: #333;
+}
+
+.modal-content .clear-storage-message {
+  margin: 0 0 20px;
+  line-height: 1.5;
+  color: #666;
+}
+
+.modal-content .clear-storage-scopes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.modal-content .clear-storage-scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #333;
+  cursor: pointer;
+}
+
+.modal-content .clear-storage-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.modal-content .modal-cancel-btn,
+.modal-content .modal-confirm-btn {
+  padding: 8px 16px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+  color: #333;
+  cursor: pointer;
+}
+
+.modal-content .modal-confirm-btn {
+  border-color: #ff4d4f;
+  background: #ff4d4f;
+  color: white;
+}
+
+/* showTemporaryMessage() */
+@keyframes excelike-slide-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes excelike-slide-out {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
 }

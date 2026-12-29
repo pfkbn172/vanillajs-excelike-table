@@ -107,6 +107,7 @@
 
 /* ===== ルール一覧 ===== */
 .cf-rules-list {
+  background-color: white;
   display: flex;
   flex-direction: column;
   gap: var(--cf-spacing-md);
